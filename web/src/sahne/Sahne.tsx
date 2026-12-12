@@ -8,7 +8,7 @@ import { useDurum, type Oyun } from '../oyun/oyun';
 import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
-import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli } from './Kaplar';
+import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli, EslesmeModeli } from './Kaplar';
 
 const MIKNATIS_YARICAP = 1.5;
 const NORMAL_YARICAP = 0.75;
@@ -231,6 +231,15 @@ function KapModeli({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
   const odakta = useDurum(oyun, (d) => d.kapOdak === kap.id);
   const [x, z] = kap.konum;
   if (kap.tur === 'sepet' || kap.tur === 'kutu') return <SepetKutu kap={kap} oyun={oyun} />;
+  if (kap.tur === 'eslesme' && kap.ornek) {
+    const ornek = { id: `${kap.id}-ornek`, tur: kap.ornek.tur, renk: kap.ornek.renk, konum: kap.konum };
+    return (
+      <>
+        <EslesmeModeli kap={kap} oyun={oyun} ornek={<GorunurModel nesne={ornek} renkOnemli={renkOnemli(oyun.etkinlik)} />} />
+        {odakta && <Halka hedef={() => ({ x, z })} renk="#1a73e8" nabiz yaricap={0.62} y={0.07} />}
+      </>
+    );
+  }
   const [model, y, r] =
     kap.tur === 'delik'
       ? [<DelikModeli kap={kap} oyun={oyun} />, 0.61, 0.62]

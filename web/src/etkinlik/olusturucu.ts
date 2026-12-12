@@ -3,7 +3,7 @@
  * Nesne yerleşimi, çeldiriciler ve hâl ekli Türkçe yönerge/geri bildirim cümleleri otomatik üretilir;
  * öğretmen metinleri isterse değiştirir. Sonuç her zaman etkinlikDogrula()'dan geçer.
  */
-import { buyukBasla, cogulBelirtme, ifadeBelirtme, yonelme } from '../dil/turkce';
+import { belirtme, buyukBasla, cogulBelirtme, ifadeBelirtme, yonelme } from '../dil/turkce';
 import {
   DELIK_SEKILLERI,
   NESNE_TURLERI,
@@ -27,7 +27,9 @@ export type Secimler =
   | { sablon: 'siniflandir'; renk: Renk; kap: 'sepet' | 'kutu'; hedefSayisi: number; celdirici: number }
   | { sablon: 'goster'; nesne: string; renk?: Renk }
   | { sablon: 'delik'; sekiller: DelikSekli[] }
-  | { sablon: 'ust_uste'; kupSayisi: number; celdirici: number };
+  | { sablon: 'ust_uste'; kupSayisi: number; celdirici: number }
+  /** neye: 'tur' = farklı nesneler (doğal renklerinde) · 'renk' = aynı nesnenin farklı renkleri. */
+  | { sablon: 'eslestir'; neye: 'tur' | 'renk'; tur: NesneTuru; ciftSayisi: number };
 
 export interface Metinler {
   baslik: string;
@@ -44,6 +46,7 @@ export const SABLON_BILGI: Record<Secimler['sablon'], { ad: string; simge: strin
   goster: { ad: 'Kameraya göster', simge: '📷', aciklama: 'Gerçek bir nesneyi kameraya gösterir.' },
   delik: { ad: 'Delikten geçir', simge: '🧩', aciklama: 'Şekilleri kendi deliklerine koyar.' },
   ust_uste: { ad: 'Üst üste koy', simge: '🧱', aciklama: 'Küpleri üst üste koyup kule yapar.' },
+  eslestir: { ad: 'Eşleştir', simge: '🟰', aciklama: 'Her nesneyi aynısının tabağına koyar.' },
 };
 
 const TUR_SIMGE: Record<NesneTuru, string> = {
@@ -111,6 +114,22 @@ export function metinUret(s: Secimler): Metinler {
         yanlis: 'Bu şekil buradan geçmiyor. Başka deliği deneyelim.',
         ara_dogru: 'Evet, tam oldu!',
       };
+    case 'eslestir':
+      return s.neye === 'renk'
+        ? {
+            baslik: 'Renkleri eşleştir',
+            yonerge: `Her ${belirtme(TUR_ADI[s.tur])} aynı renkteki tabağa koy.`,
+            dogru: 'Harika! Bütün renkleri eşleştirdin.',
+            yanlis: 'Bu renk aynı değil. Başka tabağı deneyelim.',
+            ara_dogru: 'Evet, aynı renk!',
+          }
+        : {
+            baslik: 'Aynılarını eşleştir',
+            yonerge: 'Her nesneyi aynısının tabağına koy.',
+            dogru: 'Harika! Hepsini eşleştirdin.',
+            yanlis: 'Bunlar aynı değil. Başka tabağı deneyelim.',
+            ara_dogru: 'Evet, aynısı!',
+          };
     case 'ust_uste':
       return {
         baslik: 'Küpleri üst üste koy',
@@ -202,6 +221,25 @@ export function etkinlikKur(s: Secimler, m: Metinler, z: { miknatis: boolean; ip
     ns = nesneler(sekiller.map((d, i) => ({ tur: d, renk: (['kirmizi', 'mavi', 'yesil'] as Renk[])[i % 3] })), false, tohum);
     // Delikler yan yana tek kutu gibi durur (1,2 aralık); şekiller karışık sırada.
     kaplar = karistir([...sekiller], tohum + 1).map((d, i) => ({ id: `delik-${d}`, tur: 'delik' as const, sekil: d, konum: [0.9 + i * 1.2, 0] as Konum }));
+  } else if (s.sablon === 'eslestir') {
+    const renkler: Renk[] = ['kirmizi', 'mavi', 'sari', 'yesil'];
+    const turler: NesneTuru[] = ['elma', 'top', 'muz', 'kup', 'kalem'];
+    const ciftler =
+      s.neye === 'renk'
+        ? renkler.slice(0, s.ciftSayisi).map((r) => ({ tur: s.tur, renk: r }))
+        : turler.slice(0, s.ciftSayisi).map((t) => ({ tur: t, renk: DOGAL_RENK[t] }));
+    // Tabaklar arkada (örnekleri arkalarındaki kürsüde), nesneler önde ve farklı sırada.
+    const xler = (n: number) => Array.from({ length: n }, (_, i) => (n === 1 ? 0 : Math.round((-2.4 + (4.8 * i) / (n - 1)) * 10) / 10));
+    kaplar = karistir(ciftler, tohum + 1).map((c, i) => ({
+      id: `tabak-${c.tur}-${c.renk}`,
+      tur: 'eslesme' as const,
+      ornek: c,
+      konum: [xler(ciftler.length)[i], -0.5] as Konum,
+    }));
+    // Nesneler tabak sırasının bir kaydırılmışı: hiçbiri kendi tabağının tam önünde durmaz.
+    const sira = kaplar.map((k) => k.ornek!);
+    ns = [...sira.slice(1), sira[0]].map((c, i) => ({ id: `${c.tur}-${c.renk}-${i + 1}`, ...c, konum: [xler(ciftler.length)[i], 1.3] as Konum }));
+    simge = s.neye === 'renk' ? '🎨' : '🟰';
   } else {
     const kupRenk = ['kirmizi', 'mavi', 'sari', 'yesil'] as Renk[];
     const kupler = Array.from({ length: s.kupSayisi }, (_, i) => ({ tur: 'kup' as NesneTuru, renk: kupRenk[i % 4] }));

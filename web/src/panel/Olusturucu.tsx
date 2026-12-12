@@ -13,6 +13,7 @@ const VARSAYILAN: { [S in Sablon]: Extract<Secimler, { sablon: S }> } = {
   goster: { sablon: 'goster', nesne: 'kalem', renk: 'mavi' },
   delik: { sablon: 'delik', sekiller: ['ucgen', 'kare', 'daire'] },
   ust_uste: { sablon: 'ust_uste', kupSayisi: 3, celdirici: 1 },
+  eslestir: { sablon: 'eslestir', neye: 'tur', tur: 'top', ciftSayisi: 3 },
 };
 
 const METIN_ALANLARI: [keyof Metinler, string][] = [
@@ -146,6 +147,33 @@ export function Olusturucu({ kapat }: { kapat: (kaydedildi: boolean) => void }) 
                 </label>
               ))}
             </div>
+          )}
+          {s.sablon === 'eslestir' && (
+            <>
+              <div role="radiogroup" aria-label="Neye göre eşleşsin">
+                <label className="p-secenek">
+                  <input type="radio" name="neye" checked={s.neye === 'tur'} onChange={() => guncelle({ neye: 'tur' })} /> Farklı nesneler
+                  (elma–elma, top–top)
+                </label>
+                <label className="p-secenek">
+                  <input type="radio" name="neye" checked={s.neye === 'renk'} onChange={() => guncelle({ neye: 'renk' })} /> Aynı nesnenin
+                  renkleri (kırmızı top–kırmızı top)
+                </label>
+              </div>
+              {s.neye === 'renk' && (
+                <label>
+                  Nesne
+                  <select value={s.tur} onChange={(e) => guncelle({ tur: e.target.value as NesneTuru })}>
+                    {NESNE_TURLERI.map((t) => (
+                      <option key={t} value={t}>
+                        {TUR_ADI[t]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <Sayi etiket="Çift sayısı" deger={s.ciftSayisi} min={2} max={4} degis={(v) => guncelle({ ciftSayisi: v })} />
+            </>
           )}
           {s.sablon === 'ust_uste' && (
             <>

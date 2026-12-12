@@ -150,5 +150,5 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - Türkçe TTS: ticari kullanıma açıkça uygun model yok (D8); ana kaynak öğretmen sesi, yedek Web Speech (#46)
 - Öğretmen ses kaydı: Panel > Sesler, cümle cümle Opus kaydı; öğrenciye yalnız kendi öğretmeninin sesi gider (#48)
 - Tek tuş tarama ve öğrenci profilleri: girdi, tarama hızı, destek düzeyi, konuşma hızı, el ayarları (#49)
-- Kodsuz etkinlik oluşturucu: 6 şablon, hâl ekli otomatik metin, otomatik yerleşim/çeldirici, önizleme (#50). Eşleştir şablonu motorda yok → ayrı iş
+- Kodsuz etkinlik oluşturucu: 7 şablon (Eşleştir dahil: örnekli tabaklar, nesneye ya da renge göre), hâl ekli otomatik metin, otomatik yerleşim/çeldirici, önizleme (#50)
 - Hareketi azalt: CSS animasyonları ve 3D'de nabız/zıplama kısılır (#51)

@@ -6,12 +6,12 @@
 
 export const RENKLER = ['kirmizi', 'mavi', 'sari', 'yesil', 'mor', 'turuncu'] as const;
 export const NESNE_TURLERI = ['elma', 'muz', 'top', 'kalem', 'kup', 'ucgen', 'kare', 'daire'] as const;
-export const KAP_TURLERI = ['sepet', 'kutu', 'raf', 'delik', 'taban'] as const;
-export const SABLONLAR = ['bul', 'tasi', 'siniflandir', 'goster', 'delik', 'ust_uste'] as const;
+export const KAP_TURLERI = ['sepet', 'kutu', 'raf', 'delik', 'taban', 'eslesme'] as const;
+export const SABLONLAR = ['bul', 'tasi', 'siniflandir', 'goster', 'delik', 'ust_uste', 'eslestir'] as const;
 /** Delikli şekil kutusundaki delik biçimleri (düz levha nesneler). */
 export const DELIK_SEKILLERI = ['ucgen', 'kare', 'daire'] as const;
 /** Yalnız kendi şablonunda kullanılan kaplar. */
-const OZEL_KAPLAR: Partial<Record<Sablon, KapTuru>> = { delik: 'delik', ust_uste: 'taban' };
+const OZEL_KAPLAR: Partial<Record<Sablon, KapTuru>> = { delik: 'delik', ust_uste: 'taban', eslestir: 'eslesme' };
 
 export type Renk = (typeof RENKLER)[number];
 export type NesneTuru = (typeof NESNE_TURLERI)[number];
@@ -31,12 +31,17 @@ export interface Nesne {
 
 export interface Kap {
   id: string;
-  /** sepet, kutu, raf: taşı/sınıflandır · delik: delikli şekil kutusunun bir deliği · taban: üst üste koyma yeri. */
+  /**
+   * sepet, kutu, raf: taşı/sınıflandır · delik: delikli şekil kutusunun bir deliği · taban: üst üste koyma yeri ·
+   * eslesme: arkasında örnek nesne duran tabak (eşleştir).
+   */
   tur: KapTuru;
   renk?: Renk;
   konum: Konum;
   /** Yalnız delik için: deliğin biçimi; yalnız aynı biçimdeki nesne geçer. */
   sekil?: DelikSekli;
+  /** Yalnız eslesme için: tabağın arkasında duran örnek; yalnız aynı tür ve renkteki nesne bu tabağa konur. */
+  ornek?: { tur: NesneTuru; renk: Renk };
 }
 
 /** Bir nesnenin hedefe uyup uymadığını belirleyen kural. Verilen her alan eşleşmelidir. */
@@ -115,6 +120,7 @@ export function kuralaUyar(n: Nesne, k: Kural): boolean {
 /** Nesne bu kaba konabilir mi (doğru yer mi)? */
 export function kabaUygun(e: Etkinlik, n: Nesne, k: Kap): boolean {
   if (k.tur === 'delik') return e.sablon === 'delik' && k.sekil === n.tur;
+  if (k.tur === 'eslesme') return e.sablon === 'eslestir' && k.ornek?.tur === n.tur && k.ornek.renk === n.renk;
   return e.hedef.kap === k.id && hedefNesneMi(e, n);
 }
 
@@ -122,6 +128,8 @@ export function kabaUygun(e: Etkinlik, n: Nesne, k: Kap): boolean {
 export function hedefNesneMi(e: Etkinlik, n: Nesne): boolean {
   // Delikten geçir: biçimine uyan bir delik olan her nesne hedeftir.
   if (e.sablon === 'delik') return e.kaplar.some((k) => k.tur === 'delik' && k.sekil === n.tur);
+  // Eşleştir: aynısının tabağı olan her nesne hedeftir.
+  if (e.sablon === 'eslestir') return e.kaplar.some((k) => kabaUygun(e, n, k));
   if (e.hedef.nesne !== undefined) return n.id === e.hedef.nesne;
   if (e.hedef.kural !== undefined) return kuralaUyar(n, e.hedef.kural);
   return false;
@@ -174,8 +182,18 @@ export function etkinlikDogrula(veri: unknown): Etkinlik {
     if (!konumMu(k.konum)) hata(id, `"${k.id}" için geçersiz konum`);
     if ((k.tur === 'delik') !== (k.sekil !== undefined)) hata(id, `"${k.id}": sekil yalnız delikte ve delikte zorunlu`);
     if (k.sekil !== undefined && !DELIK_SEKILLERI.includes(k.sekil)) hata(id, `bilinmeyen delik biçimi "${k.sekil}"`);
+    if ((k.tur === 'eslesme') !== (k.ornek !== undefined)) hata(id, `"${k.id}": ornek yalnız eşleşme tabağında ve orada zorunlu`);
+    if (k.ornek !== undefined && (!NESNE_TURLERI.includes(k.ornek.tur) || !RENKLER.includes(k.ornek.renk))) hata(id, `"${k.id}": geçersiz örnek`);
     const ozel = Object.entries(OZEL_KAPLAR).find(([, kt]) => kt === k.tur)?.[0];
     if (ozel && ozel !== e.sablon) hata(id, `"${k.tur}" kabı yalnız "${ozel}" şablonunda kullanılır`);
+  }
+  if (e.sablon === 'eslestir') {
+    if (!e.kaplar.length) hata(id, 'eşleştir şablonunda en az bir tabak gerekli');
+    for (const n of e.nesneler) if (!hedefNesneMi(e, n)) hata(id, `"${n.id}" için aynısının tabağı yok`);
+    if (e.hedef && (e.hedef.nesne !== undefined || e.hedef.kural !== undefined || e.hedef.kap !== undefined)) hata(id, 'eşleştir şablonunda hedef boş olmalı');
+    if (!e.geri_bildirim?.dogru || !e.geri_bildirim?.yanlis) hata(id, 'geri_bildirim.dogru ve .yanlis zorunlu');
+    if (typeof e.zorluk?.miknatis !== 'boolean' || !(e.zorluk?.ipucu_sn > 0)) hata(id, 'zorluk.miknatis ve zorluk.ipucu_sn zorunlu');
+    return e;
   }
   if (e.sablon === 'delik') {
     if (!e.kaplar.length) hata(id, 'delikten geçir şablonunda en az bir delik gerekli');

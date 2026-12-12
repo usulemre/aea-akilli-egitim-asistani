@@ -36,7 +36,7 @@ export function Panel() {
   return (
     <div className="panel">
       <header className="panel-ust">
-        <strong>AEA Öğretmen Paneli</strong>
+        <h1 className="panel-baslik">AEA Öğretmen Paneli</h1>
         <nav className="panel-sekmeler" role="tablist">
           <SekmeDugme ad="siniflar" sekme={sekme} sec={setSekme}>Sınıflar</SekmeDugme>
           <SekmeDugme ad="nesneler" sekme={sekme} sec={setSekme}>Nesneler</SekmeDugme>

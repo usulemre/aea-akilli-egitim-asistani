@@ -110,6 +110,11 @@ def test_goster_etkinligi_gecerli_ve_tanima_ornekleri(ogretmen, istemci):
         ("6-kupleri-ust-uste-koy.json", lambda e: e["hedef"].__setitem__("kural", {"renk": "yesil"}), "küpler"),
         ("6-kupleri-ust-uste-koy.json", lambda e: e.__setitem__("sablon", "tasi"), "taban kabı yalnız"),
         ("2-topu-sepete-koy.json", lambda e: e["kaplar"][0].__setitem__("sekil", "kare"), "sekil"),
+        ("8-aynilari-eslestir.json", lambda e: e["kaplar"][0].pop("ornek"), "ornek"),
+        ("8-aynilari-eslestir.json", lambda e: e["kaplar"].pop(0), "aynısının tabağı"),
+        ("8-aynilari-eslestir.json", lambda e: e.__setitem__("hedef", {"kap": e["kaplar"][0]["id"]}), "hedef boş"),
+        ("8-aynilari-eslestir.json", lambda e: e.__setitem__("sablon", "tasi"), "eslesme kabı yalnız"),
+        ("2-topu-sepete-koy.json", lambda e: e["kaplar"][0].__setitem__("ornek", {"tur": "top", "renk": "mavi"}), "ornek"),
     ],
 )
 def test_masaustu_sinif_sablon_kurallari(dosya, bozma, mesaj):

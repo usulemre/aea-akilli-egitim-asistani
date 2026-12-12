@@ -6,9 +6,9 @@ from pydantic import BaseModel, Field, model_validator
 
 Renk = Literal["kirmizi", "mavi", "sari", "yesil", "mor", "turuncu"]
 NesneTuru = Literal["elma", "muz", "top", "kalem", "kup", "ucgen", "kare", "daire"]
-KapTuru = Literal["sepet", "kutu", "raf", "delik", "taban"]
+KapTuru = Literal["sepet", "kutu", "raf", "delik", "taban", "eslesme"]
 DelikSekli = Literal["ucgen", "kare", "daire"]
-OZEL_KAPLAR = {"delik": "delik", "taban": "ust_uste"}  # kap türü → yalnız kullanılabildiği şablon
+OZEL_KAPLAR = {"delik": "delik", "taban": "ust_uste", "eslesme": "eslestir"}  # kap türü → yalnız kullanılabildiği şablon
 Kimlik = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,59}$")
 
 
@@ -19,17 +19,25 @@ class Nesne(BaseModel, extra="forbid"):
     konum: tuple[float, float]
 
 
+class Ornek(BaseModel, extra="forbid"):
+    tur: NesneTuru
+    renk: Renk
+
+
 class Kap(BaseModel, extra="forbid"):
     id: str = Kimlik
     tur: KapTuru
     renk: Renk | None = None
     konum: tuple[float, float]
     sekil: DelikSekli | None = None
+    ornek: Ornek | None = None
 
     @model_validator(mode="after")
     def _sekil(self) -> "Kap":
         if (self.tur == "delik") != (self.sekil is not None):
             raise ValueError(f"{self.id}: sekil yalnız delikte ve delikte zorunlu")
+        if (self.tur == "eslesme") != (self.ornek is not None):
+            raise ValueError(f"{self.id}: ornek yalnız eşleşme tabağında ve orada zorunlu")
         return self
 
 
@@ -66,7 +74,7 @@ class Etkinlik(BaseModel, extra="forbid"):
     id: str = Kimlik
     baslik: str = Field(min_length=1, max_length=80)
     simge: str = Field(min_length=1, max_length=8)
-    sablon: Literal["bul", "tasi", "siniflandir", "goster", "delik", "ust_uste"]
+    sablon: Literal["bul", "tasi", "siniflandir", "goster", "delik", "ust_uste", "eslestir"]
     yonerge: str = Field(min_length=1, max_length=200)
     nesneler: list[Nesne] = Field(max_length=12)
     kaplar: list[Kap] = Field(max_length=4)
@@ -94,6 +102,13 @@ class Etkinlik(BaseModel, extra="forbid"):
             sekiller = {k.sekil for k in self.kaplar}
             if not self.nesneler or any(n.tur not in sekiller for n in self.nesneler):
                 raise ValueError("Delikten geçir: her nesnenin biçimine uyan bir delik olmalı")
+            return self
+        if self.sablon == "eslestir":
+            if h.nesne or h.kural or h.kap or h.goster:
+                raise ValueError("Eşleştir şablonunda hedef boş olmalı")
+            ornekler = {(k.ornek.tur, k.ornek.renk) for k in self.kaplar if k.ornek}
+            if not self.nesneler or any((n.tur, n.renk) not in ornekler for n in self.nesneler):
+                raise ValueError("Eşleştir: her nesnenin aynısının tabağı olmalı")
             return self
         if self.sablon == "goster":
             if h.goster is None or h.nesne or h.kural or h.kap:

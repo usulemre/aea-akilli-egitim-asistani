@@ -12,6 +12,7 @@ test('otomatik Türkçe metinler', () => {
   assert.equal(metinUret({ sablon: 'tasi', tur: 'kup', renk: 'mavi', kap: 'raf', celdirici: 1 }).baslik, 'Mavi küpü rafa koy');
   assert.equal(metinUret({ sablon: 'siniflandir', renk: 'yesil', kap: 'kutu', hedefSayisi: 3, celdirici: 2 }).baslik, 'Yeşilleri kutuya koy');
   assert.equal(metinUret({ sablon: 'goster', nesne: 'Kalem', renk: 'mor' }).yonerge, 'Mor kalemi kameraya göster.');
+  assert.equal(metinUret({ sablon: 'eslestir', neye: 'renk', tur: 'elma', ciftSayisi: 3 }).yonerge, 'Her elmayı aynı renkteki tabağa koy.');
 });
 
 test('her şablon ve seçim geçerli etkinlik üretir', () => {
@@ -34,6 +35,15 @@ test('her şablon ve seçim geçerli etkinlik üretir', () => {
   for (const sk of [['ucgen'], ['kare', 'daire'], ['ucgen', 'kare', 'daire']]) assert.equal(kur({ sablon: 'delik', sekiller: sk }).kaplar.length, sk.length);
   for (const k of [2, 3, 4]) assert.equal(kur({ sablon: 'ust_uste', kupSayisi: k, celdirici: 1 }).nesneler.length, k + 1);
   assert.equal(kur({ sablon: 'goster', nesne: 'silgi' }).hedef.goster.nesne, 'silgi');
+  for (const neye of ['tur', 'renk']) for (const tur of turler) for (const c of [2, 3, 4]) {
+    const e = kur({ sablon: 'eslestir', neye, tur, ciftSayisi: c });
+    assert.equal(e.kaplar.length, c);
+    assert.equal(e.nesneler.length, c);
+    assert.ok(e.nesneler.every((x) => hedefNesneMi(e, x)));
+    // Hiçbir nesne kendi tabağının tam önünde değil.
+    for (const x of e.nesneler) assert.notEqual(e.kaplar.find((k) => k.ornek.tur === x.tur && k.ornek.renk === x.renk).konum[0], x.konum[0]);
+    n++;
+  }
   assert.ok(n > 300);
 });
 

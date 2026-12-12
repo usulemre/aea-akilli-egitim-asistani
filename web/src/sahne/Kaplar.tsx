@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { RENK_KODU, type DelikSekli, type Kap } from '../etkinlik/sema';
@@ -150,6 +150,56 @@ export function TabanModeli({ kap }: { kap: Kap }) {
         <meshBasicMaterial color="#ffffff" transparent opacity={0.8} />
       </mesh>
     </RigidBody>
+  );
+}
+
+// --- Eşleşme tabağı ----------------------------------------------------------------------------
+
+export const TABAK_Y = 0.05;
+const TABAK = 0.45; // yarı kenar
+const KENAR_H = 0.1;
+/** Örneğin durduğu kürsü: tabağın arkasında, yalnız görsel (tutulamaz). */
+export const KURSU_Z = -0.75;
+const KURSU_H = 0.22;
+
+export function EslesmeModeli({ kap, oyun, ornek }: { kap: Kap; oyun: Oyun; ornek: ReactNode }) {
+  useKapKaydi(kap);
+  const [x, z] = kap.konum;
+  return (
+    <group position={[x, 0, z]}>
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[TABAK, TABAK_Y / 2, TABAK]} position={[0, TABAK_Y / 2, 0]} />
+        {[-1, 1].map((s) => (
+          <group key={s}>
+            <CuboidCollider args={[TABAK, KENAR_H / 2, 0.02]} position={[0, KENAR_H / 2, s * TABAK]} />
+            <CuboidCollider args={[0.02, KENAR_H / 2, TABAK]} position={[s * TABAK, KENAR_H / 2, 0]} />
+          </group>
+        ))}
+        <Sensor kap={kap} oyun={oyun} args={[TABAK - 0.05, 0.2, TABAK - 0.05]} y={TABAK_Y + 0.2} />
+      </RigidBody>
+      <mesh receiveShadow castShadow position={[0, TABAK_Y / 2, 0]}>
+        <boxGeometry args={[TABAK * 2, TABAK_Y, TABAK * 2]} />
+        <meshStandardMaterial color="#f4f1ea" roughness={0.6} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh castShadow position={[0, KENAR_H / 2, s * TABAK]}>
+            <boxGeometry args={[TABAK * 2 + 0.04, KENAR_H, 0.04]} />
+            <meshStandardMaterial color="#c9c2b4" roughness={0.6} />
+          </mesh>
+          <mesh castShadow position={[s * TABAK, KENAR_H / 2, 0]}>
+            <boxGeometry args={[0.04, KENAR_H, TABAK * 2]} />
+            <meshStandardMaterial color="#c9c2b4" roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+      {/* Kürsü ve üstünde örnek: "bunun aynısını buraya koy" */}
+      <mesh castShadow receiveShadow position={[0, KURSU_H / 2, KURSU_Z]}>
+        <cylinderGeometry args={[0.34, 0.38, KURSU_H, 32]} />
+        <meshStandardMaterial color="#9fb7c6" roughness={0.7} />
+      </mesh>
+      <group position={[0, KURSU_H + 0.3, KURSU_Z]}>{ornek}</group>
+    </group>
   );
 }
 

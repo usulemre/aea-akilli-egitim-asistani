@@ -1,0 +1,85 @@
+{
+  "surum": 0,
+  "id": "aynilari-eslestir",
+  "baslik": "Aynılarını eşleştir",
+  "simge": "🟰",
+  "sablon": "eslestir",
+  "yonerge": "Her nesneyi aynısının tabağına koy.",
+  "nesneler": [
+    {
+      "id": "elma-kirmizi-1",
+      "tur": "elma",
+      "renk": "kirmizi",
+      "konum": [
+        -2.4,
+        1.3
+      ]
+    },
+    {
+      "id": "top-mavi-2",
+      "tur": "top",
+      "renk": "mavi",
+      "konum": [
+        0,
+        1.3
+      ]
+    },
+    {
+      "id": "muz-sari-3",
+      "tur": "muz",
+      "renk": "sari",
+      "konum": [
+        2.4,
+        1.3
+      ]
+    }
+  ],
+  "kaplar": [
+    {
+      "id": "tabak-muz-sari",
+      "tur": "eslesme",
+      "ornek": {
+        "tur": "muz",
+        "renk": "sari"
+      },
+      "konum": [
+        -2.4,
+        -0.5
+      ]
+    },
+    {
+      "id": "tabak-elma-kirmizi",
+      "tur": "eslesme",
+      "ornek": {
+        "tur": "elma",
+        "renk": "kirmizi"
+      },
+      "konum": [
+        0,
+        -0.5
+      ]
+    },
+    {
+      "id": "tabak-top-mavi",
+      "tur": "eslesme",
+      "ornek": {
+        "tur": "top",
+        "renk": "mavi"
+      },
+      "konum": [
+        2.4,
+        -0.5
+      ]
+    }
+  ],
+  "hedef": {},
+  "geri_bildirim": {
+    "dogru": "Harika! Hepsini eşleştirdin.",
+    "yanlis": "Bunlar aynı değil. Başka tabağı deneyelim.",
+    "ara_dogru": "Evet, aynısı!"
+  },
+  "zorluk": {
+    "miknatis": true,
+    "ipucu_sn": 20
+  }
+}
