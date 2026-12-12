@@ -64,7 +64,7 @@ function CocukUygulamasi() {
     const es = manifestEtkinlikleri(s.manifest);
     setEtkinlikler(es.length ? es : ETKINLIKLER);
     modelleriAyarla(s.manifest.nesneler);
-    tanimaAyarla(s.manifest.tanima);
+    await tanimaAyarla(s.manifest.tanima); // imza + SHA-256 doğrulanır; bozuksa K2 kapalı kalır
     if (s.manifest.nesneler.length) {
       await modelleriHazirla(s.manifest.nesneler, setHazirlik);
       setHazirlik(null);

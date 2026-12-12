@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiHatasi } from '../api/istemci';
-import type { Manifest } from '../api/icerik';
+import { tanimaAyarla, tanimaPrototipleri, type Manifest } from '../api/icerik';
 import { kameraAc, kameraHataMetni, kameraKapat } from '../yz/kamera';
 import { gomme, k2Hazirla, K2_MODEL, ortaKare, siniflandir, type K2Sonuc, type Prototip } from '../yz/k2';
 import { cocoSinifi } from '../yz/coco';
@@ -34,8 +34,9 @@ export function Tanima() {
 
   const yenile = () => {
     api<Kayit[]>('/api/tanima').then(setKayitlar, (e) => setHata(e instanceof ApiHatasi ? e.message : String(e)));
+    // Deneme, yayındaki (imzalı) sürüm + bu ekrandaki yeni örneklerle yapılır.
     api<Manifest>('/api/manifest').then(
-      (m) => setSunucuProt((m.tanima ?? []).filter((t) => t.model === K2_MODEL).map((t) => ({ ad: t.ad, gommeler: t.gommeler.map((g) => Float32Array.from(g)) }))),
+      (m) => tanimaAyarla(m.tanima).then(() => setSunucuProt(tanimaPrototipleri(K2_MODEL))),
       () => undefined,
     );
   };

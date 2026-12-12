@@ -63,3 +63,18 @@ uv run python -m aea.lisans_denetim 200 > denetim.csv   # elle lisans denetimi i
 ```
 
 İşçi anahtarı: sunucuda yalnız SHA-256 özeti (`AEA_ISCI_ANAHTAR_OZETI`) tutulur. Tanımlı değilse işçi uçları kapalıdır (503).
+
+## Otomatik model geliştirme (Aşama 5)
+
+**Akış (öğretmen için 3 adım):** Panel → *Nesne öğret* → “mor kalem” yaz.
+1. `bilinen.py` ifadeyi nesne + renge ayırır. Nesne K0'da (COCO) varsa ya da yayındaki K2 sürümünde 🟢 ölçülmüşse **eğitim yok**, öğretmen hemen etkinlik oluşturur. Renk (mor) hiçbir zaman eğitilmez; cihazda K1 renk analiziyle ölçülür. Değilse fotoğraf toplama işi kendiliğinden açılır.
+2. Öğretmen fotoğrafları onaylar ve “Onayladım, modeli hazırla” der → `k2_aday` işi → Mac işçisi (`isci/k2_aday.py`).
+3. Yönetici sürümü yayınladıktan sonra “Etkinlik oluştur” → “Mor kalemi göster” (Türkçe belirtme hâli otomatik).
+
+**Ölçüm (sızıntısız):** Her nesnenin örnekleri gruplara ayrılır (aynı yazar/çekim serisi; öğretmenin aynı günkü çekimi). Bir grup ya tümüyle eğitimde ya tümüyle testte kalır, test ≈%30. Değerlendirme tarayıcıdaki kuralla birebir aynıdır (DINOv2 gömmesi, 1-NN, eşik 0,50, fark 0,02; Python ve tarayıcı gömmeleri kosinüs ≥0,98 uyuşuyor). Çıktılar: doğruluk, nesne bazında duyarlılık/kesinlik, karışıklık matrisi (“emin değilim” sütunuyla), örnek hatalar, 🟢 (test ≥5, ikisi de ≥%80) / 🟡 (≥%60) / 🔴. K2 bir nesnede 🔴 ise ve ≥150 kutulu fotoğraf varsa K3 önerisi gösterilir.
+
+**Sürüm, imza, yayın:** `model_surumleri` (aday → yayında → eski / reddedildi). Yönetici *Modeller* sekmesinde metriklere bakar, “İmzala ve yayınla”ya basar. Ed25519 özel anahtarı yöneticinin tarayıcısında WebCrypto ile üretilir, **dışa aktarılamaz** ve IndexedDB'de durur. Sunucu yalnız açık anahtarı tutar ve imzayı doğrular. Veritabanı kısıtı imzasız ya da onaysız yayını imkânsız kılar. Geri alma: eski sürümde “Bu sürüme geri dön” (yeniden imzalanır). Acil durumda “yayından kaldır” seçilir; cihazlar K0+K1 ile devam eder. Tüm kararlar `denetim` tablosuna yazılır.
+
+**Cihaz doğrulaması:** Manifest yalnız imzalı tanımlayıcıyı taşır. Cihaz imzayı doğrular, sonra dosyanın boyutunu ve SHA-256'sını kontrol eder; biri tutmazsa K2 kapalı kalır. Yayın derlemesinde açık anahtar `VITE_AEA_IMZA_ANAHTARI` ile uygulamaya gömülmelidir. Gömülü anahtar yoksa (yalnız yerel geliştirme) ilk görülen anahtar cihaza sabitlenir. Prototip dosyası yalnız JSON'dur (float16 gömmeler, sınıf başına ≤40, en çeşitli örnekler seçilir); kod çalıştırmaz.
+
+Öğretmenin *Tanıma* sekmesinde kameradan eklediği örnekler de bir sonraki aday modele girer; öğrencilere ancak yönetici yayınlayınca ulaşır.

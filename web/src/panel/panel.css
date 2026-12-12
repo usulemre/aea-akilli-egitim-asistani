@@ -84,3 +84,23 @@
 .foto-ust { margin-top: 0; justify-content: space-between; }
 .foto-yazar { font-size: 12px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foto-red { font-size: 13px; color: #9b1c15; }
+
+/* Aşama 5: nesne öğret + model sürümleri */
+.p-bag { background: none; border: 0; padding: 0; color: #1a73e8; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.ogret-liste { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+.ogret-satir { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; border: 1px solid #e3e9ed; border-radius: 10px; padding: 10px 14px; }
+.ogret-satir small { opacity: 0.75; }
+.ogret-adim { margin-left: 8px; font-size: 12px; background: #e8eef2; border-radius: 10px; padding: 1px 8px; }
+.ogret-eylem { display: flex; gap: 8px; flex-wrap: wrap; }
+.model-anahtar { background: #f4f6f8; border-radius: 8px; padding: 4px 12px; margin-bottom: 8px; }
+.model-kod { font-size: 11px; word-break: break-all; }
+.model-eylem { display: flex; gap: 6px; flex-wrap: wrap; }
+.p-tablo tr.secili { background: #f0f6ff; }
+.model-ayrinti { border-top: 2px solid #e3e9ed; margin-top: 16px; }
+.model-matris-kap { overflow-x: auto; }
+.model-matris td { text-align: center; min-width: 44px; }
+.model-matris td.dogru { background: #e3f4e6; font-weight: 700; }
+.model-matris td.yanlis { background: #fde7e5; color: #b3261e; font-weight: 700; }
+.model-hatalar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.model-hata { margin: 0; font-size: 13px; }
+.model-hata img, .model-hata-yok { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f4f6f8; display: grid; place-items: center; }

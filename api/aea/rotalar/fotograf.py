@@ -36,6 +36,7 @@ ESIK = {
     "kopya_hamming": 12,
 }
 ISCI_ZAMAN_ASIMI_DK = 30
+ISCI_TURLERI = ["foto_analiz", "k2_aday"]  # Mac işçisinin API üzerinden aldığı işler
 
 
 def _dosya_yolu(goreli: str) -> Path:
@@ -185,29 +186,33 @@ def is_al(_: Isci) -> dict | None:
     with baglanti() as b:
         # Mac uykuya geçip yarıda kalan işler zaman aşımından sonra yeniden sıraya girer.
         b.execute(
-            "UPDATE isler SET durum = 'bekliyor' WHERE tur = 'foto_analiz' AND durum = 'calisiyor' AND guncelleme < now() - make_interval(mins => %s)",
-            (ISCI_ZAMAN_ASIMI_DK,),
+            "UPDATE isler SET durum = 'bekliyor' WHERE tur = ANY(%s) AND durum = 'calisiyor' AND guncelleme < now() - make_interval(mins => %s)",
+            (ISCI_TURLERI, ISCI_ZAMAN_ASIMI_DK),
         )
         i = b.execute(
             """UPDATE isler SET durum = 'calisiyor', deneme = deneme + 1, guncelleme = now()
-               WHERE id = (SELECT id FROM isler WHERE durum = 'bekliyor' AND tur = 'foto_analiz' ORDER BY olusturma
+               WHERE id = (SELECT id FROM isler WHERE durum = 'bekliyor' AND tur = ANY(%s) ORDER BY olusturma
                            FOR UPDATE SKIP LOCKED LIMIT 1)
-               RETURNING id, veri"""
+               RETURNING id, tur, veri""",
+            (ISCI_TURLERI,),
         ).fetchone()
         b.commit()
         if not i:
             return None
+        if i["tur"] == "k2_aday":
+            return {"is_id": i["id"], "tur": "k2_aday"}
         fotolar = b.execute(
             "SELECT id, kutu IS NOT NULL AS kutulu FROM fotograflar WHERE id = ANY(%s) AND durum = 'analiz_bekliyor' ORDER BY id",
             (i["veri"]["fotograflar"],),
         ).fetchall()
-    return {"is_id": i["id"], "ad_tr": i["veri"]["ad_tr"], "terimler": i["veri"]["terimler"], "fotograflar": fotolar}
+    return {"is_id": i["id"], "tur": "foto_analiz", "ad_tr": i["veri"]["ad_tr"], "terimler": i["veri"]["terimler"], "fotograflar": fotolar}
 
 
 @r.get("/isci/fotograflar/{foto_id}")
 def isci_dosya(foto_id: int, _: Isci) -> FileResponse:
     with baglanti() as b:
-        f = b.execute("SELECT dosya FROM fotograflar WHERE id = %s AND durum = 'analiz_bekliyor'", (foto_id,)).fetchone()
+        # İşçi yalnız analiz bekleyen (analiz için) ve onaylı (aday model için) fotoğrafları okuyabilir.
+        f = b.execute("SELECT dosya FROM fotograflar WHERE id = %s AND durum IN ('analiz_bekliyor', 'onaylandi')", (foto_id,)).fetchone()
     if not f:
         raise HTTPException(404, "Fotoğraf yok")
     return _gorsel(_dosya_yolu(f["dosya"]))
@@ -319,8 +324,8 @@ def is_hatasi(is_id: int, v: IsHatasi, _: Isci) -> dict:
     with baglanti() as b:
         i = b.execute(
             """UPDATE isler SET durum = CASE WHEN deneme >= 3 THEN 'hata' ELSE 'bekliyor' END, hata = %s, guncelleme = now()
-               WHERE id = %s AND tur = 'foto_analiz' AND durum = 'calisiyor' RETURNING durum""",
-            (v.mesaj, is_id),
+               WHERE id = %s AND tur = ANY(%s) AND durum = 'calisiyor' RETURNING durum""",
+            (v.mesaj, is_id, ISCI_TURLERI),
         ).fetchone()
         b.commit()
     if not i:

@@ -95,9 +95,9 @@ function isMetni(i: IsOzeti): string {
   return `✅ Analiz bitti${i.sonuc?.olcum?.sure_sn ? ` (${i.sonuc.olcum.sure_sn} sn)` : ''}`;
 }
 
-export function Fotograflar() {
+export function Fotograflar({ baslangic }: { baslangic?: string } = {}) {
   const [ozet, setOzet] = useState<Ozet[]>([]);
-  const [secili, setSecili] = useState<string | null>(null);
+  const [secili, setSecili] = useState<string | null>(baslangic ?? null);
   const [hata, setHata] = useState<string | null>(null);
   const [ad, setAd] = useState('');
   const [kaynaklar, setKaynaklar] = useState<string[]>(['openverse', 'commons', 'openimages']);
@@ -211,7 +211,6 @@ function Izgara({ ad, ozet, degisti }: { ad: string; ozet: Ozet | undefined; deg
   const [sekme, setSekme] = useState<Durum>('onay_bekliyor');
   const [fotolar, setFotolar] = useState<Foto[]>([]);
   const [hata, setHata] = useState<string | null>(null);
-  const [durum, setDurum] = useState<string | null>(null);
 
   const yenile = useCallback(() => {
     api<Foto[]>(`/api/fotograflar?ad=${encodeURIComponent(ad)}&durum=${sekme}`).then(setFotolar, (e) => setHata(hataMetni(e)));
@@ -242,45 +241,6 @@ function Izgara({ ad, ozet, degisti }: { ad: string; ozet: Ozet | undefined; deg
     }
   };
 
-  // Onaylananlardan K2 tanıma örneği: fotoğraf bu tarayıcıda kutuya kırpılır, yalnız gömme vektörü gönderilir.
-  const tanimaOrnegi = async () => {
-    setHata(null);
-    try {
-      const k2 = await import('../yz/k2');
-      setDurum('Tanıma modeli hazırlanıyor…');
-      await k2.k2Hazirla();
-      const onayli = await api<Foto[]>(`/api/fotograflar?ad=${encodeURIComponent(ad)}&durum=onaylandi`);
-      const mevcut = (await api<{ ad: string; model: string; sayi: number }[]>('/api/tanima')).find((t) => t.ad === ad && t.model === k2.K2_MODEL)?.sayi ?? 0;
-      const secilen = onayli.slice(0, Math.max(0, Math.min(30, 40 - mevcut)));
-      if (!secilen.length) {
-        setDurum(mevcut >= 40 ? 'Bu nesne için örnek sınırı (40) dolu.' : 'Önce fotoğraf onaylayın.');
-        return;
-      }
-      const gommeler: number[][] = [];
-      for (const [i, f] of secilen.entries()) {
-        setDurum(`Örnek çıkarılıyor ${i + 1}/${secilen.length}…`);
-        const g = await createImageBitmap(await (await fetch(`/api/fotograflar/${f.id}/dosya`)).blob());
-        const k = f.kutu;
-        // Kutu etrafında %10 pay: nesne kenarları kesilmesin.
-        const bolge = k
-          ? (() => {
-              const pay = 0.1;
-              const x = Math.max(0, (k[0] - k[2] * pay) * g.width), y = Math.max(0, (k[1] - k[3] * pay) * g.height);
-              const gg = Math.min(g.width - x, k[2] * (1 + 2 * pay) * g.width), hh = Math.min(g.height - y, k[3] * (1 + 2 * pay) * g.height);
-              return { x, y, g: gg, h: hh };
-            })()
-          : undefined;
-        gommeler.push(Array.from(await k2.gomme(g, bolge), (v) => +v.toFixed(5)));
-        g.close();
-      }
-      const r = await api<{ sayi: number }>('/api/tanima', { govde: { ad, model: k2.K2_MODEL, gommeler } });
-      setDurum(`“${ad}” için ${r.sayi} tanıma örneği var. Öğrenci cihazları bir sonraki açılışta alır.`);
-    } catch (h) {
-      setDurum(null);
-      setHata(hataMetni(h));
-    }
-  };
-
   return (
     <section className="p-kart p-genis">
       <h2>{ad}</h2>
@@ -303,16 +263,9 @@ function Izgara({ ad, ozet, degisti }: { ad: string; ozet: Ozet | undefined; deg
           </button>
         )}
         {sekme === 'onaylandi' && fotolar.length > 0 && (
-          <button className="p-dugme" onClick={() => void tanimaOrnegi()}>
-            Onaylananlardan tanıma örneği oluştur
-          </button>
+          <p className="p-not">Onaylanan fotoğraflar bir sonraki aday modele kendiliğinden girer (Nesne öğret → “Onayladım, modeli hazırla”).</p>
         )}
       </div>
-      {durum && (
-        <p className="p-not" role="status">
-          {durum}
-        </p>
-      )}
       <Hata mesaj={hata} />
       {fotolar.length === 0 && <p className="p-not">Bu bölümde fotoğraf yok.</p>}
       <div className="foto-izgara">

@@ -191,6 +191,16 @@ class Api:
         y.raise_for_status()
         return y.json()
 
+    def k2_veri(self, model: str) -> dict:
+        y = self.c.get("/api/isci/k2-veri", params={"model": model})
+        y.raise_for_status()
+        return y.json()
+
+    def k2_aday(self, is_id: int, govde: dict) -> dict:
+        y = self.c.post(f"/api/isci/isler/{is_id}/k2-aday", json=govde)
+        y.raise_for_status()
+        return y.json()
+
     def hata(self, is_id: int, mesaj: str) -> None:
         self.c.post(f"/api/isci/isler/{is_id}/hata", json={"mesaj": mesaj[:2000]})
 
@@ -211,6 +221,9 @@ def calis(api: Api, a: Analizci, bir_kez: bool = False) -> None:
             time.sleep(10)
             continue
         t = time.time()
+        if i.get("tur") == "k2_aday":
+            k2_isi(api, i["is_id"])
+            continue
         log.info("iş %s: %s, %d fotoğraf", i["is_id"], i["ad_tr"], len(i["fotograflar"]))
         try:
             sonuclar = [{"id": f["id"], **a.analiz(api.foto(f["id"]), i["terimler"], f["kutulu"])} for f in i["fotograflar"]]
@@ -220,6 +233,26 @@ def calis(api: Api, a: Analizci, bir_kez: bool = False) -> None:
         except Exception as e:  # iş yeniden sıraya döner (3 denemeye kadar)
             log.exception("iş %s hata", i["is_id"])
             api.hata(i["is_id"], f"{type(e).__name__}: {e}")
+
+
+_k2 = None
+
+
+def k2_isi(api: Api, is_id: int) -> None:
+    """Aday K2 modeli: sızıntısız ayrım + metrikler + prototip dosyası (k2_aday.py)."""
+    global _k2
+    from k2 import K2
+    from k2_aday import calistir
+
+    log.info("iş %s: K2 aday modeli", is_id)
+    try:
+        _k2 = _k2 or K2(MODELLER)
+        govde = calistir(api, _k2)
+        govde["metrikler"]["olcum"] |= {"tepe_ram_mb": round(tepe_ram_mb()), "makine": platform.machine()}
+        log.info("iş %s bitti: %s · %s", is_id, api.k2_aday(is_id, govde), govde["metrikler"]["genel"])
+    except Exception as e:
+        log.exception("iş %s hata", is_id)
+        api.hata(is_id, f"{type(e).__name__}: {e}")
 
 
 def kiyas(klasor: Path, terim: str) -> None:

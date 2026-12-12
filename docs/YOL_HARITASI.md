@@ -85,10 +85,10 @@ Ayrıntılı gerekçeler: [PLAN.md](PLAN.md) · Pano: [AEA Yol Haritası](https:
 - K3 detektör adaylarının M2 karşılaştırması (SSDLite / RT-DETR-r18 / MediaPipe Model Maker)
 
 **Başarı kriterleri**
-- [ ] "mor kalem" senaryosu öğretmen için ≤3 adım
-- [ ] Bilinen nesnede eğitim tetiklenmiyor
-- [ ] Geri alma <1 dk
-- [ ] M2'de K3 ince ayarı ≤6 saat, tepe RAM ≤12 GB
+- [x] "mor kalem" senaryosu öğretmen için ≤3 adım (yaz → fotoğrafları onayla → etkinlik oluştur; 12.12.2026)
+- [x] Bilinen nesnede eğitim tetiklenmiyor (K0/COCO ya da yayındaki modelde 🟢 sınıf; test ile güvence altında)
+- [x] Geri alma <1 dk (yerelde 35 ms; cihazlar bir sonraki açılışta/etkinlikte alır)
+- [x] M2'de K3 ince ayarı ≤6 saat, tepe RAM ≤12 GB — SSDLite320: 2.000 kutu × 50 tur ≈0,8 sa, ~1,2 GB; RT-DETR-r18: ≈6,5 sa, ~6,7 GB MPS (≤1.800 kutu ya da ≤45 turda 6 saatin altında). MediaPipe Model Maker elendi (bkz. D7)
 
 ## Aşama 6 – VR sanal ekran
 **Kapsam**

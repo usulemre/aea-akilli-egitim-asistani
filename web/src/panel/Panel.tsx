@@ -6,17 +6,20 @@ import './panel.css';
 // Tanıma sekmesi yapay zekâ kütüphanelerini getirir: yalnız açılınca yüklenir.
 const Fotograflar = lazy(() => import('./Fotograflar').then((m) => ({ default: m.Fotograflar })));
 const Tanima = lazy(() => import('./Tanima').then((m) => ({ default: m.Tanima })));
+const Ogret = lazy(() => import('./Ogret').then((m) => ({ default: m.Ogret })));
+const Modeller = lazy(() => import('./Modeller').then((m) => ({ default: m.Modeller })));
 
 /**
  * Öğretmen ve yönetici paneli (yetişkin arayüzü; çocuk ekranlarından ayrı parça olarak yüklenir).
  * Sınıf/öğrenci yönetimi, ilerleme, nesne arama ve ekleme, onay kuyruğu, etkinlik yayını.
  */
 
-type Sekme = 'siniflar' | 'nesneler' | 'fotograflar' | 'tanima' | 'onay' | 'etkinlikler';
+type Sekme = 'siniflar' | 'nesneler' | 'ogret' | 'fotograflar' | 'tanima' | 'onay' | 'modeller' | 'etkinlikler';
 
 export function Panel() {
   const [ben, setBen] = useState<Ben | null | undefined>(undefined);
   const [sekme, setSekme] = useState<Sekme>('siniflar');
+  const [fotoNesne, setFotoNesne] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     void beniAl().then((b) => setBen(b && b !== 'ulasilamadi' && b.tur !== 'ogrenci' ? b : null));
@@ -32,9 +35,11 @@ export function Panel() {
         <nav className="panel-sekmeler" role="tablist">
           <SekmeDugme ad="siniflar" sekme={sekme} sec={setSekme}>Sınıflar</SekmeDugme>
           <SekmeDugme ad="nesneler" sekme={sekme} sec={setSekme}>Nesneler</SekmeDugme>
+          <SekmeDugme ad="ogret" sekme={sekme} sec={setSekme}>Nesne öğret</SekmeDugme>
           <SekmeDugme ad="fotograflar" sekme={sekme} sec={setSekme}>Fotoğraflar</SekmeDugme>
           <SekmeDugme ad="tanima" sekme={sekme} sec={setSekme}>Tanıma</SekmeDugme>
           {ben.tur === 'yonetici' && <SekmeDugme ad="onay" sekme={sekme} sec={setSekme}>Onay kuyruğu</SekmeDugme>}
+          {ben.tur === 'yonetici' && <SekmeDugme ad="modeller" sekme={sekme} sec={setSekme}>Modeller</SekmeDugme>}
           <SekmeDugme ad="etkinlikler" sekme={sekme} sec={setSekme}>Etkinlikler</SekmeDugme>
         </nav>
         <span className="panel-kim">
@@ -58,7 +63,7 @@ export function Panel() {
         {sekme === 'nesneler' && <Nesneler />}
         {sekme === 'fotograflar' && (
           <Suspense fallback={<p>Yükleniyor…</p>}>
-            <Fotograflar />
+            <Fotograflar baslangic={fotoNesne} />
           </Suspense>
         )}
         {sekme === 'tanima' && (
@@ -66,7 +71,22 @@ export function Panel() {
             <Tanima />
           </Suspense>
         )}
+        {sekme === 'ogret' && (
+          <Suspense fallback={<p>Yükleniyor…</p>}>
+            <Ogret
+              fotograflaraGit={(n) => {
+                setFotoNesne(n);
+                setSekme('fotograflar');
+              }}
+            />
+          </Suspense>
+        )}
         {sekme === 'onay' && <OnayKuyrugu />}
+        {sekme === 'modeller' && (
+          <Suspense fallback={<p>Yükleniyor…</p>}>
+            <Modeller />
+          </Suspense>
+        )}
         {sekme === 'etkinlikler' && <Etkinlikler />}
       </main>
     </div>

@@ -1,5 +1,6 @@
 """Nesne kataloğu: arama (katalog + dış kaynaklar), içe aktarma işi, yönetici onayı, manifest, emeği geçenler."""
 
+import hashlib
 from typing import Annotated, Literal
 
 import httpx
@@ -12,7 +13,7 @@ from .. import guvenlik as g
 from ..db import baglanti, denetle
 from ..kaynaklar import polyhaven
 from ..sozluk import terimler
-from .tanima import manifest_tanima
+from .model import manifest_tanima
 
 r = APIRouter(prefix="/api", tags=["katalog"])
 Ogretmen = Annotated[g.Kimlik, Depends(g.ogretmen_gerekli)]
@@ -145,15 +146,16 @@ def manifest(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
     with baglanti() as b:
         ns = b.execute(_NESNE_SQL + " WHERE n.durum = 'onayli' ORDER BY n.id").fetchall()
         es = b.execute("SELECT id, veri, guncelleme FROM etkinlikler WHERE durum = 'yayinda' ORDER BY id").fetchall()
+        tanima = manifest_tanima(b)
     return {
-        "surum": max([str(e["guncelleme"]) for e in es] + [str(n["olusturma"]) for n in ns] + [""]),
+        "surum": max([str(e["guncelleme"]) for e in es] + [str(n["olusturma"]) for n in ns] + [""]) + (f"/k2:{hashlib.sha256(tanima['imza'].encode()).hexdigest()[:8]}" if tanima else ""),
         "nesneler": [
             {"id": n["id"], "ad": n["ad_tr"], "kategori": n["kategori"], "ozellikler": n.get("ozellikler"),
              "url": _url(n["glb_yolu"]), "sha256": n["sha256"], "boyut": n["boyut_bayt"]}
             for n in ns if n["glb_yolu"]
         ],
         "etkinlikler": [e["veri"] for e in es],
-        "tanima": manifest_tanima(),
+        "tanima": tanima,
     }
 
 

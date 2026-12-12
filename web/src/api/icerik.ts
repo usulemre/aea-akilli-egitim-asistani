@@ -5,6 +5,7 @@
  */
 import { etkinlikDogrula, TUR_ADI, type Etkinlik, type Nesne } from '../etkinlik/sema';
 import { api } from './istemci';
+import { b64Coz, dogrula, f16Coz, guvenilenAnahtar, sha256 } from '../yz/imza';
 
 export interface KatalogNesnesi {
   id: number;
@@ -16,31 +17,88 @@ export interface KatalogNesnesi {
   boyut: number;
 }
 
+/** Yayındaki K2 sürümü: imzalı tanımlayıcı (kanonik JSON metni) + Ed25519 imzası. */
 export interface TanimaKaydi {
-  ad: string;
+  metin: string;
+  imza: string;
+  acik_anahtar: string;
+}
+
+interface Tanimlayici {
+  tur: 'k2_prototip';
+  surum: number;
   model: string;
-  gommeler: number[][];
+  url: string;
+  sha256: string;
+  boyut: number;
+  siniflar: string[];
+}
+
+interface Prototipler {
+  ad: string;
+  gommeler: Float32Array[];
 }
 
 export interface Manifest {
   surum: string;
   nesneler: KatalogNesnesi[];
   etkinlikler: unknown[];
-  tanima?: TanimaKaydi[];
+  tanima?: TanimaKaydi | null;
 }
 
 const ANAHTAR = 'aea.manifest';
 let modeller: KatalogNesnesi[] = [];
-let tanima: TanimaKaydi[] = [];
+let tanima: { model: string; surum: number; prototipler: Prototipler[] } | null = null;
+let tanimaSozu: Promise<void> = Promise.resolve();
 
-export function tanimaAyarla(t: TanimaKaydi[] | undefined) {
-  tanima = t ?? [];
+/**
+ * Yayındaki K2 sürümünü yükler. Sıra: imza (güvenilen anahtarla) → tanımlayıcı → dosya SHA-256 ve boyut →
+ * içerik. Herhangi biri tutmazsa K2 kapalı kalır (K0 + K1 çalışmaya devam eder); çocuğa yanlış "doğru" denmez.
+ * Etkinlik ortasında model değişmez: Tanici, oluşturulduğu andaki prototipleri kullanır.
+ */
+export function tanimaAyarla(t: TanimaKaydi | null | undefined): Promise<void> {
+  tanimaSozu = (async () => {
+    if (!t) {
+      tanima = null;
+      return;
+    }
+    if (tanima && t.metin === tanimaMetni) return;
+    try {
+      const anahtar = guvenilenAnahtar(t.acik_anahtar);
+      if (!anahtar || !(await dogrula(anahtar, t.metin, t.imza))) throw new Error('imza doğrulanamadı');
+      const d = JSON.parse(t.metin) as Tanimlayici;
+      if (d.tur !== 'k2_prototip') throw new Error('beklenmeyen tür');
+      const b = await (await fetch(d.url)).arrayBuffer();
+      if (b.byteLength !== d.boyut || (await sha256(b)) !== d.sha256) throw new Error('dosya özeti uyuşmuyor');
+      const icerik = JSON.parse(new TextDecoder().decode(b)) as { model: string; siniflar: { ad: string; n: number; f16: string }[] };
+      if (icerik.model !== d.model) throw new Error('model uyuşmuyor');
+      tanima = {
+        model: d.model,
+        surum: d.surum,
+        prototipler: icerik.siniflar.map((s) => {
+          const v = f16Coz(b64Coz(s.f16));
+          return { ad: s.ad, gommeler: Array.from({ length: s.n }, (_, i) => v.subarray(i * 768, (i + 1) * 768)) };
+        }),
+      };
+      tanimaMetni = t.metin;
+    } catch (e) {
+      console.error('[AEA] Tanıma modeli reddedildi:', e);
+      tanima = null;
+    }
+  })();
+  return tanimaSozu;
+}
+let tanimaMetni = '';
+
+/** Yayındaki K2 sürümünün numarası (yüklü değilse null). */
+export const tanimaSurumu = () => tanima?.surum ?? null;
+
+/** K2 prototipleri (yalnız verilen gömme modeliyle üretilmişse; model değişirse eski gömmeler kullanılmaz). */
+export function tanimaPrototipleri(model: string): Prototipler[] {
+  return tanima && tanima.model === model ? tanima.prototipler : [];
 }
 
-/** K2 prototipleri (yalnız verilen modelle üretilmiş olanlar; model değişirse eski gömmeler kullanılmaz). */
-export function tanimaPrototipleri(model: string): { ad: string; gommeler: Float32Array[] }[] {
-  return tanima.filter((t) => t.model === model).map((t) => ({ ad: t.ad, gommeler: t.gommeler.map((g) => Float32Array.from(g)) }));
-}
+export const tanimaHazir = () => tanimaSozu;
 
 export function modelleriAyarla(m: KatalogNesnesi[]) {
   modeller = m;
@@ -97,5 +155,6 @@ export async function modelleriHazirla(m: KatalogNesnesi[], ilerleme: (oran: num
 export function manifestiUnut() {
   localStorage.removeItem(ANAHTAR);
   modeller = [];
-  tanima = [];
+  tanima = null;
+  tanimaMetni = '';
 }
