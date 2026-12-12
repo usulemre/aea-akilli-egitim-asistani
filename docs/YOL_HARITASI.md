@@ -2,7 +2,7 @@
 
 Başlangıç: **14 Aralık 2026** · Toplam: ~21 hafta · Her aşama sonunda demo ve onay; bir sonraki aşama ancak onaydan sonra başlar.
 İşaretler: ⚠ = resmî kaynakta doğrulanacak · 🥽 = Quest 3S'te gerçek cihaz testi şart.
-Ayrıntılı gerekçeler: [PLAN.md](PLAN.md)
+Ayrıntılı gerekçeler: [PLAN.md](PLAN.md) · Pano: [AEA Yol Haritası](https://github.com/users/usulemre/projects/1) · [Milestones](https://github.com/usulemre/aea-akilli-egitim-asistani/milestones)
 
 | Aşama | Süre | Başlangıç | Bitiş |
 |---|---|---|---|

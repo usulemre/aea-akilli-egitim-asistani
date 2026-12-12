@@ -47,13 +47,17 @@ Ayrıntılar: [docs/PLAN.md](docs/PLAN.md)
 | 7 | VR eğitim ortamı (sanal sınıf) | 26.04.2027 |
 | 8 | Ses ve erişilebilirlik | 10.05.2027 |
 
-İşler GitHub **Issues** ve **Milestones** üzerinden, takvim görünümü GitHub **Projects** panosunda izlenir.
+İşler GitHub **Issues** ve **Milestones** üzerinden, takvim görünümü GitHub **Projects** panosunda izlenir:
+
+- 📋 Proje panosu: [AEA Yol Haritası](https://github.com/users/usulemre/projects/1)
+- 🎯 Aşama hedefleri: [Milestones](https://github.com/usulemre/aea-akilli-egitim-asistani/milestones)
+- ✅ Doğrulama işleri: [doğrulama etiketi](https://github.com/usulemre/aea-akilli-egitim-asistani/issues?q=is%3Aissue+label%3Ado%C4%9Frulama)
 
 ### Proje panosunda takvim (Roadmap) görünümünü açma
 
 GitHub, pano görünümlerinin komut satırından oluşturulmasına izin vermediği için bir kez elle eklenir:
 
-1. Deponun **Projects** sekmesinden "AEA Yol Haritası" panosunu açın.
+1. [AEA Yol Haritası](https://github.com/users/usulemre/projects/1) panosunu açın.
 2. Görünüm sekmelerinin yanındaki **+ New view** → **Roadmap** seçin.
 3. Görünüm ayarlarında **Date fields** olarak *Başlangıç* ve *Bitiş* alanlarını seçin; gruplamayı *Aşama* yapın.
 
