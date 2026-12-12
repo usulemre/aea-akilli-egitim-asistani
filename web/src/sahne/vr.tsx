@@ -14,9 +14,9 @@ import { Container, Text } from '@react-three/uikit';
 import type { Etkinlik } from '../etkinlik/sema';
 import { useDurum, type Oyun } from '../oyun/oyun';
 import { useFrame } from '@react-three/fiber';
-import type { Group } from 'three';
+import { Matrix4, Vector3, type Group } from 'three';
 import { createXRStore, DefaultXRController, DefaultXRHand, useXR, useXRInputSourceStateContext, XR, XROrigin, XRSpace } from '@react-three/xr';
-import { useVrAcik, vrAyarla } from './vrDurum';
+import { useVrAcik, vrAyarla, xrElNoktasi } from './vrDurum';
 
 /** Sahne birimi / metre. */
 export const VR_OLCEK = 7;
@@ -222,9 +222,9 @@ export function VrPanel({ oyun, etkinlikler, sec, tekrar }: PanelProps) {
   const mesaj = useDurum(oyun, (d) => d.mesaj);
   useEffect(() => setMenu(false), [oyun]);
   const e = oyun.etkinlik;
-  const MASA_ARKASI = -2.9;
+  const { grup, tutBasla, olcek, olcekDegistir } = usePanelTasima();
   return (
-    <group position={[0, (GOZ_MASA_USTU + 0.05) * VR_OLCEK, MASA_ARKASI]}>
+    <group ref={grup}>
       <Container
         pixelSize={0.001 * VR_OLCEK}
         sizeX={0.9 * VR_OLCEK}
@@ -275,9 +275,155 @@ export function VrPanel({ oyun, etkinlikler, sec, tekrar }: PanelProps) {
             </Container>
           </>
         )}
+        <Container flexDirection="row" alignItems="center" gap={20} marginTop={8}>
+          <Dugme metin="Küçült" onBas={() => olcekDegistir(-1)} genislik={170} kucuk={olcek <= OLCEK_EN_AZ} />
+          <Container
+            width={300}
+            height={64}
+            borderRadius={32}
+            backgroundColor="#c5d0da"
+            hover={{ backgroundColor: '#a9b8c6' }}
+            alignItems="center"
+            justifyContent="center"
+            onPointerDown={(o) => {
+              o.stopPropagation();
+              tutBasla(o as unknown as XrOlay);
+            }}
+          >
+            <Text fontSize={28} color="#1f2933">
+              Tut ve taşı
+            </Text>
+          </Container>
+          <Dugme metin="Büyüt" onBas={() => olcekDegistir(1)} genislik={170} kucuk={olcek >= OLCEK_EN_COK} />
+        </Container>
       </Container>
     </group>
   );
+}
+
+// --- Paneli taşıma ve boyut ---------------------------------------------------------------
+
+const PANEL_ANAHTAR = 'aea.vrPanel';
+const OLCEK_EN_AZ = 0.7;
+const OLCEK_EN_COK = 1.6;
+interface PanelYeri {
+  x: number;
+  y: number;
+  z: number;
+  olcek: number;
+}
+const VARSAYILAN_YER: PanelYeri = { x: 0, y: (GOZ_MASA_USTU + 0.05) * VR_OLCEK, z: -2.9, olcek: 1 };
+type XrOlay = { pointerState?: { inputSource?: XRInputSource }; point: Vector3 };
+
+function yerAl(): PanelYeri {
+  try {
+    const y = JSON.parse(localStorage.getItem(PANEL_ANAHTAR) ?? 'null');
+    if (y && [y.x, y.y, y.z, y.olcek].every((n) => typeof n === 'number' && isFinite(n))) return y;
+  } catch {
+    /* bozuk kayıt: varsayılan */
+  }
+  return VARSAYILAN_YER;
+}
+
+/**
+ * Tutma çubuğu: çimdik/tetikle tutulunca panel el (yakınsa) ya da ışın (uzaksa, tutulduğu uzaklıkta) ile taşınır;
+ * her karede çocuğa döner (yalnız yatay). Bırakınca konum ve boyut cihazda saklanır.
+ */
+function usePanelTasima() {
+  const grup = useRef<Group>(null);
+  const [yer, setYer] = useState<PanelYeri>(yerAl);
+  const tut = useRef<{ kaynak: XRInputSource; fark: Vector3; isinUzakligi: number | null; birak: () => void } | null>(null);
+  const oturum = useXR((s) => s.session);
+  const gecici = useRef({ n: new Vector3(), m: new Matrix4(), o: new Vector3(), y: new Vector3(), bas: new Vector3() }).current;
+
+  const kaydet = (y: PanelYeri) => {
+    setYer(y);
+    localStorage.setItem(PANEL_ANAHTAR, JSON.stringify(y));
+  };
+  useEffect(() => {
+    grup.current?.position.set(yer.x, yer.y, yer.z);
+    grup.current?.scale.setScalar(yer.olcek);
+  }, [yer]);
+
+  const birak = () => {
+    const t = tut.current;
+    if (!t) return;
+    t.birak();
+    tut.current = null;
+    const g = grup.current;
+    if (g) kaydet({ x: g.position.x, y: g.position.y, z: g.position.z, olcek: yer.olcek });
+  };
+  useEffect(() => () => tut.current?.birak(), []);
+
+  const tutBasla = (o: XrOlay) => {
+    const kaynak = o.pointerState?.inputSource;
+    const g = grup.current;
+    if (!kaynak || !oturum || !g) return;
+    const bitti = (x: XRInputSourceEvent) => x.inputSource === kaynak && birak();
+    oturum.addEventListener('selectend', bitti);
+    oturum.addEventListener('squeezeend', bitti);
+    tut.current = {
+      kaynak,
+      // Tutma noktası ile panel merkezi arasındaki fark korunur (panel elde "zıplamaz").
+      fark: g.position.clone().sub(o.point),
+      isinUzakligi: null,
+      birak: () => {
+        oturum.removeEventListener('selectend', bitti);
+        oturum.removeEventListener('squeezeend', bitti);
+      },
+    };
+  };
+
+  useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
+    const g = grup.current;
+    if (!g) return;
+    // Çocuğa dön (yalnız yatayda).
+    camera.getWorldPosition(gecici.bas);
+    g.lookAt(gecici.bas.x, g.position.y, gecici.bas.z);
+    const t = tut.current;
+    const uzay = gl.xr.getReferenceSpace();
+    if (!t || !kare || !uzay) return;
+    const koken = camera.parent;
+    // Yakın tutma: elin çimdik noktası; uzak: ışın üzerinde, tutulduğu uzaklıkta bir nokta.
+    if (t.isinUzakligi === null) {
+      if (!xrElNoktasi(t.kaynak, kare, uzay, gecici.n)) return;
+      if (koken) gecici.n.applyMatrix4(koken.matrixWorld);
+      const hedef = gecici.y.copy(g.position).sub(t.fark);
+      const uzak = gecici.n.distanceTo(hedef) > 0.3 * VR_OLCEK;
+      if (!uzak) {
+        t.isinUzakligi = -1;
+      } else {
+        const poz = kare.getPose(t.kaynak.targetRaySpace, uzay);
+        if (!poz) return;
+        gecici.m.fromArray(poz.transform.matrix);
+        if (koken) gecici.m.premultiply(koken.matrixWorld);
+        gecici.o.setFromMatrixPosition(gecici.m);
+        t.isinUzakligi = gecici.o.distanceTo(hedef);
+      }
+    }
+    if (t.isinUzakligi < 0) {
+      if (!xrElNoktasi(t.kaynak, kare, uzay, gecici.n)) return;
+      if (koken) gecici.n.applyMatrix4(koken.matrixWorld);
+    } else {
+      const poz = kare.getPose(t.kaynak.targetRaySpace, uzay);
+      if (!poz) return;
+      gecici.m.fromArray(poz.transform.matrix);
+      if (koken) gecici.m.premultiply(koken.matrixWorld);
+      gecici.o.setFromMatrixPosition(gecici.m);
+      gecici.n.set(0, 0, -1).transformDirection(gecici.m).multiplyScalar(t.isinUzakligi).add(gecici.o);
+    }
+    g.position.copy(gecici.n).add(t.fark);
+    // Masanın altına inmesin, çok yükselmesin.
+    g.position.y = Math.min(Math.max(g.position.y, 0.15 * VR_OLCEK), 1.2 * VR_OLCEK);
+  });
+
+  const olcekDegistir = (yon: 1 | -1) => {
+    const g = grup.current;
+    const olcek = Math.round(Math.min(OLCEK_EN_COK, Math.max(OLCEK_EN_AZ, yer.olcek + yon * 0.15)) * 100) / 100;
+    kaydet({ x: g?.position.x ?? yer.x, y: g?.position.y ?? yer.y, z: g?.position.z ?? yer.z, olcek });
+  };
+
+  return { grup, tutBasla, olcek: yer.olcek, olcekDegistir };
 }
 
 function EtkinlikListesi({ etkinlikler, sec, geri }: { etkinlikler: Etkinlik[]; sec: (e: Etkinlik) => void; geri: () => void }) {
@@ -304,7 +450,20 @@ function EtkinlikListesi({ etkinlikler, sec, geri }: { etkinlikler: Etkinlik[]; 
   );
 }
 
-function Dugme({ metin, onBas, birincil = false, genislik }: { metin: string; onBas: () => void; birincil?: boolean; genislik?: number }) {
+function Dugme({
+  metin,
+  onBas,
+  birincil = false,
+  genislik,
+  kucuk = false,
+}: {
+  metin: string;
+  onBas: () => void;
+  birincil?: boolean;
+  genislik?: number;
+  /** Sınırda (daha fazla küçültülemez/büyütülemez): soluk görünür. */
+  kucuk?: boolean;
+}) {
   return (
     <Container
       height={100}
@@ -315,6 +474,7 @@ function Dugme({ metin, onBas, birincil = false, genislik }: { metin: string; on
       alignItems="center"
       justifyContent="center"
       backgroundColor={birincil ? MAVI : '#e8eef3'}
+      opacity={kucuk ? 0.45 : 1}
       hover={{ backgroundColor: birincil ? '#1557b0' : '#cfdbe5' }}
       active={{ transformScale: 0.96 }}
       onClick={(e) => {

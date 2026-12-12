@@ -10,7 +10,7 @@ import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
 import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli, EslesmeModeli } from './Kaplar';
-import { useVrAcik } from './vrDurum';
+import { useVrAcik, xrElNoktasi } from './vrDurum';
 
 const MIKNATIS_YARICAP = 1.5;
 /** VR: el nesneye bu kadar (metre) yakınken tutarsa nesne doğrudan elin peşinden gider; uzaksa ışını izler. */
@@ -162,23 +162,6 @@ function Halka({
       <meshBasicMaterial color={renk} transparent opacity={0.9} depthWrite={false} />
     </mesh>
   );
-}
-
-/** Elde başparmak ile işaret parmağı uçlarının ortası (çimdik noktası), kumandada tutma noktası; referans uzayında. */
-function xrElNoktasi(k: XRInputSource, kare: XRFrame, uzay: XRReferenceSpace, out: THREE.Vector3): boolean {
-  if (k.hand && kare.getJointPose) {
-    const a = kare.getJointPose(k.hand.get('thumb-tip')!, uzay);
-    const b = kare.getJointPose(k.hand.get('index-finger-tip')!, uzay);
-    if (!a || !b) return false;
-    const p = a.transform.position, q = b.transform.position;
-    out.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2);
-    return true;
-  }
-  const poz = k.gripSpace && kare.getPose(k.gripSpace, uzay);
-  if (!poz) return false;
-  const p = poz.transform.position;
-  out.set(p.x, p.y, p.z);
-  return true;
 }
 
 /** VR eli ya da kumandası mı (fare/dokunma değil)? */
