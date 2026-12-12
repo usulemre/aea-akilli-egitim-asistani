@@ -1,12 +1,13 @@
 """Poly Haven bağlayıcısı (CC0). Koşullar: benzersiz User-Agent + arayüzde 'Powered by Poly Haven' (bkz. issue #52)."""
 
+import re
 import time
 from typing import Any
 
 import httpx
 
 from .. import ayarlar
-from ..sozluk import terimler
+from ..sozluk import UYGUNSUZ, terimler
 
 API = "https://api.polyhaven.com"
 ONIZLEME = "https://cdn.polyhaven.com/asset_img/thumbs/{id}.png?height=256"
@@ -33,8 +34,15 @@ def ara(sorgu: str, adet: int = 12) -> list[dict[str, Any]]:
     aranan = terimler(sorgu)
     sonuc: list[tuple[int, dict[str, Any]]] = []
     for mid, m in _modeller().items():
-        metin = " ".join([mid, m.get("name", ""), *m.get("tags", []), *m.get("categories", [])]).lower()
-        puan = sum(3 if t in mid.lower() else 1 for t in aranan if t in metin)
+        # Kelime bazlı eşleşme: "top" "laptop"u bulmasın; çoğul ekleri (bananas) için kelime başı yeterli.
+        kelimeler = set(re.split(r"[^a-z0-9]+", " ".join([mid, m.get("name", ""), *m.get("tags", []), *m.get("categories", [])]).lower()))
+        ad_kelimeleri = set(re.split(r"[^a-z0-9]+", f"{mid} {m.get('name', '')}".lower()))
+        if kelimeler & UYGUNSUZ:
+            continue
+        puan = 0
+        for t in aranan:
+            if any(k == t or (k.startswith(t) and len(k) - len(t) <= 2) for k in kelimeler):
+                puan += 3 if any(k == t or k.startswith(t) for k in ad_kelimeleri) else 1
         if puan:
             sonuc.append((puan, {
                 "kaynak": "polyhaven",

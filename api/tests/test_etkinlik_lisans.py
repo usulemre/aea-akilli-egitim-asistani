@@ -63,3 +63,17 @@ def test_lisans_politikasi(ham, beklenen):
 def test_atif_metni_yalniz_by_icin():
     assert lisans.atif_metni("Elma", "Ada", "CC0", "u", "K") is None
     assert "CC-BY-4.0" in lisans.atif_metni("Elma", "Ada", "CC-BY-4.0", "https://x", "Kaynak")
+
+
+def test_polyhaven_aramasi_kelime_bazli_ve_uygunsuz_icerik_eler(monkeypatch):
+    from aea.kaynaklar import polyhaven
+
+    sahte = {
+        "football": {"name": "Football", "tags": ["ball", "sport"], "categories": [], "polycount": 4000},
+        "classic_laptop": {"name": "Classic Laptop", "tags": ["computer"], "categories": [], "polycount": 9000},
+        "cigarette_pack": {"name": "Cigarette Pack", "tags": ["top", "box", "cigarette"], "categories": [], "polycount": 300},
+        "bananas": {"name": "Bananas", "tags": ["fruit"], "categories": ["food"], "polycount": 2000},
+    }
+    monkeypatch.setattr(polyhaven, "_modeller", lambda: sahte)
+    assert [x["kaynak_id"] for x in polyhaven.ara("top")] == ["football"]
+    assert [x["kaynak_id"] for x in polyhaven.ara("muz")] == ["bananas"]

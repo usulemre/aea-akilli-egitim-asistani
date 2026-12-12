@@ -136,10 +136,14 @@ export function adim(dt: number) {
   for (const g of govdeler.values()) {
     const p = g.rb.translation();
     if (g.hedef) {
+      // Kaldırılan nesne önce dikey yükselir, sonra yatay gider: alçaktan geçip
+      // masadaki diğer nesnelere çarparak onları itmesin.
+      const yukseliyor = g.hedef.y >= TUTMA_Y - 0.01 && p.y < TUTMA_Y - 0.3;
+      const kxz = yukseliyor ? 0 : k;
       const yeni = {
-        x: p.x + (g.hedef.x - p.x) * k,
+        x: p.x + (g.hedef.x - p.x) * kxz,
         y: p.y + (g.hedef.y - p.y) * k,
-        z: p.z + (g.hedef.z - p.z) * k,
+        z: p.z + (g.hedef.z - p.z) * kxz,
       };
       g.rb.setNextKinematicTranslation(yeni);
       if (g.varincaBirak && Math.hypot(g.hedef.x - p.x, g.hedef.y - p.y, g.hedef.z - p.z) < 0.05) {

@@ -5,7 +5,8 @@ import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from '@react
 import { RENK_KODU, type Kap, type Nesne } from '../etkinlik/sema';
 import * as fizik from '../oyun/fizik';
 import { useDurum, type Oyun } from '../oyun/oyun';
-import { NesneCarpistirici, NesneModeli, nesneYuksekligi } from './modeller';
+import { NesneCarpistirici, nesneYuksekligi } from './modeller';
+import { GorunurModel } from './KatalogModeli';
 
 const MIKNATIS_YARICAP = 1.5;
 const NORMAL_YARICAP = 0.75;
@@ -148,6 +149,7 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
 
   const asagi = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    oyun.girdiBildir(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'dokunma' : 'fare');
     if (yerlesti) return;
     if (sablon === 'bul') {
       oyun.sec(nesne.id);
@@ -191,7 +193,7 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
         restitution={0.15}
       >
         <NesneCarpistirici tur={nesne.tur} />
-        <NesneModeli tur={nesne.tur} renk={nesne.renk} />
+        <GorunurModel nesne={nesne} />
         {/* Görünmez, geniş dokunma alanı: küçük/ince nesneler de kolay tutulsun. */}
         <mesh
           onPointerDown={asagi}

@@ -1,25 +1,104 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ETKINLIKLER } from './etkinlik/yukle';
 import type { Etkinlik } from './etkinlik/sema';
 import { kayitlariYukle, konus, sesiEtkinlestir, turkceSesVarMi } from './ses/ses';
+import { beniAl, cikisYap, type Ben } from './api/istemci';
+import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla } from './api/icerik';
+import { ogrenciOturumuAyarla } from './ilerleme/kayit';
+import { OgrenciGiris } from './arayuz/OgrenciGiris';
+import { EmegiGecenler } from './arayuz/EmegiGecenler';
 
-// 3D sahne (three.js + fizik) ayrı parçada: başlangıç ve menü anında açılır.
+// 3D sahne (three.js + fizik) ve öğretmen paneli ayrı parçalarda: başlangıç ve menü anında açılır.
 const EtkinlikEkrani = lazy(() => import('./arayuz/EtkinlikEkrani').then((m) => ({ default: m.EtkinlikEkrani })));
+const Panel = lazy(() => import('./panel/Panel').then((m) => ({ default: m.Panel })));
 
-type Ekran = { tur: 'baslangic' } | { tur: 'menu' } | { tur: 'etkinlik'; etkinlik: Etkinlik; tur_no: number };
+type Ekran =
+  | { tur: 'baslangic' }
+  | { tur: 'ogrenci-giris' }
+  | { tur: 'menu' }
+  | { tur: 'emegi-gecenler' }
+  | { tur: 'etkinlik'; etkinlik: Etkinlik; tur_no: number };
+
+const panelAdresi = () => window.location.hash.startsWith('#/panel');
 
 export function App() {
+  const [panel, setPanel] = useState(panelAdresi);
+  useEffect(() => {
+    const f = () => setPanel(panelAdresi());
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []);
+
+  if (panel) {
+    return (
+      <Suspense fallback={<div className="yukleniyor" role="status">Hazırlanıyor…</div>}>
+        <Panel />
+      </Suspense>
+    );
+  }
+  return <CocukUygulamasi />;
+}
+
+function CocukUygulamasi() {
   const [ekran, setEkran] = useState<Ekran>({ tur: 'baslangic' });
+  const [ben, setBen] = useState<Ben | null>(null);
+  const [etkinlikler, setEtkinlikler] = useState<Etkinlik[]>(ETKINLIKLER);
+  const [hazirlik, setHazirlik] = useState<number | null>(null);
+  const [cevrimdisi, setCevrimdisi] = useState(false);
+
+  /** Öğrenci oturumu varsa sunucudaki etkinlikleri ve onaylı modelleri yükler. */
+  const icerikYukle = useCallback(async (b: Ben | null) => {
+    setBen(b);
+    ogrenciOturumuAyarla(b?.tur === 'ogrenci');
+    if (!b) {
+      setEtkinlikler(ETKINLIKLER);
+      modelleriAyarla([]);
+      setCevrimdisi(false);
+      return;
+    }
+    const s = await manifestAl();
+    if (!s) return;
+    setCevrimdisi(s.cevrimdisi);
+    const es = manifestEtkinlikleri(s.manifest);
+    setEtkinlikler(es.length ? es : ETKINLIKLER);
+    modelleriAyarla(s.manifest.nesneler);
+    if (s.manifest.nesneler.length) {
+      await modelleriHazirla(s.manifest.nesneler, setHazirlik);
+      setHazirlik(null);
+    }
+  }, []);
 
   useEffect(() => {
     void kayitlariYukle();
-  }, []);
+    void beniAl().then((b) => {
+      if (b === 'ulasilamadi') {
+        // Çevrimdışı açılış: daha önce giriş yapmış öğrencinin içeriği cihazda.
+        if (localStorage.getItem('aea.manifest')) {
+          return icerikYukle({ tur: 'ogrenci', id: 0, ad: localStorage.getItem('aea.ogrenciAdi') ?? '' });
+        }
+        return;
+      }
+      if (b?.tur === 'ogrenci') return icerikYukle(b);
+    });
+  }, [icerikYukle]);
+
+  const cikis = async () => {
+    try {
+      await cikisYap();
+    } catch {
+      /* çevrimdışı: yerel durumu yine de temizle */
+    }
+    manifestiUnut();
+    localStorage.removeItem('aea.ogrenciAdi');
+    await icerikYukle(null);
+    setEkran({ tur: 'baslangic' });
+  };
 
   if (ekran.tur === 'baslangic') {
     return (
       <div className="baslangic">
         <h1>AEA</h1>
-        <p className="alt-baslik">Akıllı Eğitim Asistanı</p>
+        <p className="alt-baslik">{ben?.ad ? `${ben.ad}, hoş geldin!` : 'Akıllı Eğitim Asistanı'}</p>
         <button
           className="basla-dugme"
           autoFocus
@@ -32,21 +111,79 @@ export function App() {
         >
           ▶ Başla
         </button>
+        <nav className="alt-baglantilar">
+          {ben ? (
+            <button className="metin-dugme" onClick={() => void cikis()}>
+              Çıkış yap
+            </button>
+          ) : (
+            <button
+              className="metin-dugme"
+              onClick={() => {
+                sesiEtkinlestir();
+                setEkran({ tur: 'ogrenci-giris' });
+              }}
+            >
+              🏫 Sınıfımla gir
+            </button>
+          )}
+          <a className="metin-dugme" href="#/panel">
+            👩‍🏫 Öğretmen
+          </a>
+        </nav>
       </div>
     );
+  }
+
+  if (ekran.tur === 'ogrenci-giris') {
+    return (
+      <OgrenciGiris
+        geri={() => setEkran({ tur: 'baslangic' })}
+        girdi={(b) => {
+          localStorage.setItem('aea.ogrenciAdi', b.ad);
+          void icerikYukle(b);
+          setEkran({ tur: 'menu' });
+          window.setTimeout(() => konus(`Merhaba ${b.ad}! Bir oyun seç.`), 250);
+        }}
+      />
+    );
+  }
+
+  if (ekran.tur === 'emegi-gecenler') {
+    return <EmegiGecenler geri={() => setEkran({ tur: 'menu' })} />;
   }
 
   if (ekran.tur === 'menu') {
     return (
       <div className="menu">
         <h1 className="menu-baslik">Bir oyun seç</h1>
+        {hazirlik !== null && (
+          <div
+            className="hazirlik"
+            role="progressbar"
+            aria-label="İçerik hazırlanıyor"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(hazirlik * 100)}
+          >
+            <span>Hazırlanıyor… %{Math.round(hazirlik * 100)}</span>
+            <div className="hazirlik-cubuk">
+              <div style={{ width: `${hazirlik * 100}%` }} />
+            </div>
+          </div>
+        )}
+        {cevrimdisi && (
+          <p className="uyari" role="note">
+            İnternet yok: son indirilen etkinlikler gösteriliyor. Sonuçlar bağlantı gelince gönderilecek.
+          </p>
+        )}
         {!turkceSesVarMi() && (
           <p className="uyari" role="note">
             Bu cihazda Türkçe ses bulunamadı. Yönergeler ekranda yazılı olarak görünecek.
           </p>
         )}
         <ul className="kartlar">
-          {ETKINLIKLER.map((e) => (
+          {etkinlikler.map((e) => (
             <li key={e.id}>
               <button
                 className="kart"
@@ -62,6 +199,14 @@ export function App() {
             </li>
           ))}
         </ul>
+        <nav className="alt-baglantilar">
+          <button className="metin-dugme" onClick={() => setEkran({ tur: 'baslangic' })}>
+            ← Başa dön
+          </button>
+          <button className="metin-dugme" onClick={() => setEkran({ tur: 'emegi-gecenler' })}>
+            Emeği geçenler
+          </button>
+        </nav>
       </div>
     );
   }
@@ -69,11 +214,11 @@ export function App() {
   return (
     <Suspense fallback={<div className="yukleniyor" role="status">Hazırlanıyor…</div>}>
       <EtkinlikEkrani
-      // tur_no değişince bileşen sıfırdan kurulur (tekrar oyna).
-      key={`${ekran.etkinlik.id}-${ekran.tur_no}`}
-      etkinlik={ekran.etkinlik}
-      tekrar={() => setEkran({ ...ekran, tur_no: ekran.tur_no + 1 })}
-      menuyeDon={() => setEkran({ tur: 'menu' })}
+        // tur_no değişince bileşen sıfırdan kurulur (tekrar oyna).
+        key={`${ekran.etkinlik.id}-${ekran.tur_no}`}
+        etkinlik={ekran.etkinlik}
+        tekrar={() => setEkran({ ...ekran, tur_no: ekran.tur_no + 1 })}
+        menuyeDon={() => setEkran({ tur: 'menu' })}
       />
     </Suspense>
   );

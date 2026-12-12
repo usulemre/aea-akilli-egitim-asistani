@@ -1,4 +1,4 @@
-# AEA web uygulaması (Aşama 1 prototipi)
+# AEA web uygulaması
 
 React + Vite + Three.js (react-three-fiber) + Rapier fizik. Tüm işlemler tarayıcıda çalışır; sunucu gerekmez.
 
@@ -11,7 +11,10 @@ npm run dev        # http://localhost:5173 (aynı ağdaki tablet/telefon için e
 npm run build      # dist/ klasörüne statik site
 ```
 
-Gereksinim: Node.js 20.19+.
+Gereksinim: Node.js 20.19+. Hesaplı kullanım (sınıf girişi, öğretmen paneli, katalog modelleri) için API'yi de çalıştırın: [api/README.md](../api/README.md). Vite `/api` ve `/depo` isteklerini `http://localhost:8000`'e yönlendirir (`AEA_API` ile değiştirilebilir). API yoksa uygulama misafir modunda yerleşik etkinliklerle çalışır.
+
+- Çocuk ekranı: `/` · Öğretmen/yönetici paneli: `/#/panel`
+- Çevrimdışı: Service Worker yalnız derlenmiş sürümde (`npm run build && npx vite preview`) etkindir.
 
 ## Yapı
 

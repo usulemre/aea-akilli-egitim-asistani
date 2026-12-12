@@ -29,3 +29,13 @@ def _sade(s: str) -> str:
 def terimler(sorgu: str) -> list[str]:
     s = _sade(sorgu)
     return list(dict.fromkeys([s, *TR_EN.get(s, [])]))
+
+
+# Çocuklara uygun olmayan içerik: bu kelimeleri adında/etiketinde taşıyan dış kaynak sonuçları gösterilmez.
+# Son karar yine yöneticinin onayıdır; bu liste ilk elemedir.
+UYGUNSUZ = {
+    "cigarette", "cigarettes", "cigar", "tobacco", "smoking", "ashtray", "vape",
+    "beer", "wine", "whiskey", "vodka", "alcohol", "liquor", "cocktail",
+    "gun", "pistol", "rifle", "revolver", "weapon", "ammo", "ammunition", "bullet", "grenade", "sword", "knife", "dagger", "axe",
+    "syringe", "drug", "drugs", "pill", "pills", "skull", "skeleton", "blood", "corpse", "coffin", "grave", "tombstone",
+}

@@ -126,3 +126,57 @@ button:focus-visible { outline: 5px solid var(--vurgu); outline-offset: 4px; }
 
 .yukleniyor { height: 100%; display: grid; place-items: center; font-size: 32px; font-weight: 700; }
 .sahne-yukleniyor { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 700; background: var(--zemin); }
+
+/* --- Alt bağlantılar, giriş ekranları (Aşama 2) --- */
+.alt-baglantilar { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+.metin-dugme {
+  min-height: 56px; padding: 12px 20px; border: 2px solid #c9d6de; border-radius: 16px; background: var(--kart);
+  font-size: 20px; font-weight: 600; color: var(--metin); text-decoration: none; display: inline-flex; align-items: center;
+}
+.metin-dugme:focus-visible { outline: 5px solid var(--vurgu); outline-offset: 4px; }
+.giris, .sayfa { height: 100%; overflow-y: auto; padding: 24px clamp(16px, 4vw, 48px); text-align: center; }
+.giris h1, .sayfa h1 { font-size: clamp(28px, 5vw, 44px); margin: 8px 0 16px; }
+.giris-form { display: grid; gap: 16px; justify-items: center; font-size: 24px; font-weight: 600; }
+.kod-alani {
+  font: inherit; font-size: 44px; letter-spacing: 0.25em; text-align: center; width: min(420px, 90vw);
+  padding: 12px; border: 3px solid #9fb3c0; border-radius: 16px; text-transform: uppercase;
+}
+.kod-alani:focus-visible { outline: 5px solid var(--vurgu); outline-offset: 2px; }
+.satir { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.hata { color: #a12622; font-size: 22px; font-weight: 700; margin: 0; }
+.ogrenci-kartlari {
+  list-style: none; padding: 0; margin: 0 auto 24px; max-width: 1100px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px;
+}
+.ogrenci-kart {
+  width: 100%; min-height: 150px; border: none; border-radius: 24px; background: var(--kart); box-shadow: var(--golge);
+  display: grid; place-items: center; gap: 6px; font-size: 24px; font-weight: 700; padding: 12px;
+}
+.ogrenci-kart .kart-simge { font-size: 64px; }
+.sifre-noktalari { display: flex; gap: 16px; justify-content: center; margin-bottom: 16px; }
+.sifre-noktalari span {
+  width: 72px; height: 72px; border-radius: 50%; border: 4px dashed #9fb3c0; display: grid; place-items: center; font-size: 40px;
+}
+.sifre-noktalari span.dolu { border-style: solid; border-color: var(--vurgu); background: #fff; }
+.resim-izgara { display: grid; grid-template-columns: repeat(3, minmax(88px, 130px)); gap: 16px; justify-content: center; margin-bottom: 24px; }
+.resim-dugme {
+  aspect-ratio: 1; border: none; border-radius: 24px; background: var(--kart); box-shadow: var(--golge); font-size: clamp(48px, 9vw, 72px);
+}
+.resim-dugme:active { transform: scale(0.95); }
+.hazirlik { max-width: 520px; margin: 0 auto 20px; text-align: center; font-size: 22px; font-weight: 700; }
+.hazirlik-cubuk { height: 18px; border-radius: 9px; background: #d5e1e8; overflow: hidden; margin-top: 8px; }
+.hazirlik-cubuk div { height: 100%; background: var(--vurgu); transition: width 0.3s; }
+.sayfa { text-align: left; max-width: 900px; margin: 0 auto; font-size: 18px; }
+.tablo { width: 100%; border-collapse: collapse; margin: 16px 0; background: var(--kart); }
+.tablo th, .tablo td { padding: 10px; border-bottom: 1px solid #dde6eb; text-align: left; }
+.kucuk { font-size: 15px; opacity: 0.8; }
+/* Düzeltmeler: zemin üstünde ikincil düğme görünür olsun; tek öğrenci de ortada dursun; şifre ekranı tek ekrana sığsın. */
+.giris .buyuk-dugme.ikincil, .sayfa .buyuk-dugme.ikincil { background: var(--kart); border: 2px solid #c9d6de; min-height: 64px; font-size: 22px; }
+.giris .buyuk-dugme:disabled { opacity: 0.45; }
+.ogrenci-kartlari { grid-template-columns: repeat(auto-fit, minmax(170px, 200px)); justify-content: center; }
+.giris h1 { margin: 4px 0 6px; }
+.giris .alt-baslik { margin-bottom: 12px; }
+.resim-izgara { grid-template-columns: repeat(3, min(17vh, 120px)); gap: min(2vh, 16px); margin-bottom: 16px; }
+.sifre-noktalari span { width: min(9vh, 72px); height: min(9vh, 72px); font-size: min(5vh, 40px); }
+.sifre-noktalari { margin-bottom: 8px; }
+.resim-dugme { font-size: min(9vh, 72px); }

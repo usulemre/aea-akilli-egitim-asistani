@@ -1,0 +1,57 @@
+/* Yetişkin paneli: yoğun ama okunaklı, klavye ile kullanılabilir. */
+.panel { height: 100%; overflow-y: auto; background: #f4f6f8; font-size: 16px; }
+.panel-ust {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  padding: 10px 20px; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+}
+.panel-sekmeler { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.panel-sekmeler button { border: none; background: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+.panel-sekmeler button.secili { background: #e3edfb; color: #1259b8; }
+.panel-kim { font-size: 14px; opacity: 0.8; }
+.panel-govde { padding: 20px; max-width: 1300px; margin: 0 auto; }
+.panel-giris { display: grid; place-items: center; }
+.panel-giris form { display: grid; gap: 14px; width: min(380px, 92vw); }
+.panel label { display: grid; gap: 4px; font-weight: 600; }
+.panel input, .panel select { font: inherit; padding: 9px 10px; border: 1px solid #b9c6cf; border-radius: 8px; background: #fff; }
+.p-kart { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); margin-bottom: 20px; }
+.p-kart h2 { margin: 0 0 12px; font-size: 22px; }
+.p-kart h3 { margin: 22px 0 8px; font-size: 18px; }
+.p-iki-sutun { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 800px) { .p-iki-sutun { grid-template-columns: 1fr; } }
+.p-dugme {
+  border: none; border-radius: 8px; padding: 9px 14px; background: #1a73e8; color: #fff; font-weight: 600;
+  text-decoration: none; display: inline-block; white-space: nowrap;
+}
+.p-dugme.ikincil { background: #e8eef2; color: #1c2b36; }
+.p-dugme.tehlike { background: #c62828; }
+.p-dugme.kucuk { padding: 4px 10px; font-size: 13px; vertical-align: middle; }
+.p-dugme:focus-visible, .panel-sekmeler button:focus-visible, .p-liste button:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+.p-satir { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.p-satir input { flex: 1; min-width: 160px; }
+.p-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.p-liste button { width: 100%; text-align: left; border: none; background: none; padding: 9px 10px; border-radius: 8px; }
+.p-liste button.secili { background: #e3edfb; font-weight: 700; }
+.p-kod { font-size: 15px; font-weight: 600; background: #fff4d6; padding: 3px 10px; border-radius: 6px; margin-left: 10px; letter-spacing: 0.08em; }
+.p-tablo { width: 100%; border-collapse: collapse; }
+.p-tablo th, .p-tablo td { padding: 8px; border-bottom: 1px solid #e3e9ed; text-align: left; vertical-align: middle; }
+.p-tablo th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.7; }
+.p-sag { text-align: right !important; white-space: nowrap; }
+.p-sag > * { margin-left: 6px; }
+.p-hata { color: #b3261e; font-weight: 600; }
+.p-uyari { color: #8a5300; font-size: 14px; }
+.p-not { font-size: 14px; opacity: 0.75; margin: 4px 0; }
+.p-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.p-sonuc { border: 1px solid #e3e9ed; border-radius: 10px; padding: 10px; display: grid; gap: 6px; align-content: start; }
+.p-sonuc img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #f4f6f8; border-radius: 8px; }
+.p-sonuc pre { font-size: 11px; white-space: pre-wrap; word-break: break-all; }
+.p-rozet { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 6px; justify-self: start; }
+.p-rozet.uygun { background: #e3f4e4; color: #1b5e20; }
+.p-rozet.atif { background: #fff4d6; color: #7a4f00; }
+.p-rozet.uygun-degil { background: #fde3e1; color: #9b1c15; }
+.p-rozet.belirsiz { background: #eceff1; color: #455a64; }
+.p-sifre-karti { border: 3px dashed #1a73e8; border-radius: 12px; padding: 14px 18px; margin: 12px 0; background: #f5f9ff; }
+.p-sifre { font-size: 48px; margin: 8px 0; letter-spacing: 0.05em; }
+@media print {
+  .panel-ust, .panel-govde > *:not(.p-iki-sutun), aside, .p-kart > *:not(.p-sifre-karti) { display: none !important; }
+  .p-sifre-karti .p-satir { display: none; }
+}

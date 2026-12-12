@@ -3,6 +3,7 @@ import type { Etkinlik } from '../etkinlik/sema';
 import { Oyun, useDurum } from '../oyun/oyun';
 import { Sahne } from '../sahne/Sahne';
 import { sustur } from '../ses/ses';
+import { denemeKaydet } from '../ilerleme/kayit';
 
 interface Props {
   etkinlik: Etkinlik;
@@ -12,6 +13,8 @@ interface Props {
 
 export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
   const oyun = useMemo(() => new Oyun(etkinlik), [etkinlik]);
+  // Geliştirmede hata ayıklama için: konsoldan __oyun.al() ile durum okunur.
+  if (import.meta.env.DEV) (window as unknown as { __oyun: Oyun }).__oyun = oyun;
 
   const [hazir, setHazir] = useState(false);
   const sahneHazir = useCallback(() => setHazir(true), []);
@@ -24,6 +27,19 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
   }, [oyun, hazir]);
   useEffect(
     () => () => {
+      // Çıkışta deneme kaydı: tamamlandıysa süre bitişe kadar; değilse en az bir etkileşim olduysa 'yarım'.
+      const d = oyun.al();
+      const etkilesimOldu = d.bitti || d.yanlisSayisi > 0 || Object.keys(d.yerlesen).length > 0 || d.odak !== null;
+      if (etkilesimOldu) {
+        denemeKaydet({
+          etkinlik_id: oyun.etkinlik.id,
+          sonuc: d.bitti ? 'tamamlandi' : 'yarim',
+          sure_ms: (oyun.bitisZamani ?? Date.now()) - oyun.baslangicZamani,
+          yanlis_sayisi: d.yanlisSayisi,
+          ipucu_sayisi: d.ipucuSayisi,
+          girdi: oyun.girdi,
+        });
+      }
       oyun.kapat();
       sustur();
     },
@@ -121,6 +137,7 @@ function useKlavye(oyun: Oyun) {
       if (d.bitti) return;
       // Butonlar odaktayken Enter/Boşluk butona ait olsun.
       if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
+      if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Tab', 'Enter', ' '].includes(e.key)) oyun.girdiBildir('klavye');
 
       const ileri = e.key === 'ArrowRight' || e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey);
       const geri = e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);

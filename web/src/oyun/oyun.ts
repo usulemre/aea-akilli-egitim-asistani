@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { hedefNesneMi, nesneAdi, type Etkinlik, type Nesne } from '../etkinlik/sema';
 import { efekt, konus } from '../ses/ses';
 import * as fizik from './fizik';
+import type { Girdi } from '../ilerleme/kayit';
 
 /**
  * Etkinlik motoru: girdi olaylarını (işaret / tut / bırak / seç) kurallara göre değerlendirir.
@@ -25,8 +26,10 @@ export interface Durum {
   mesaj: { tur: MesajTuru; metin: string; no: number } | null;
   /** Son etkileşim zamanı (ipucu zamanlayıcısı için). */
   sonEtkilesim: number;
-  /** Bu etkinlikteki yanlış deneme sayısı (Aşama 2'de ilerleme kaydına gidecek). */
+  /** Bu etkinlikteki yanlış deneme sayısı (ilerleme kaydına gider). */
   yanlisSayisi: number;
+  /** Verilen ipucu sayısı (ilerleme kaydına gider). */
+  ipucuSayisi: number;
 }
 
 export class Oyun {
@@ -36,6 +39,13 @@ export class Oyun {
   private mesajNo = 0;
   private zamanlayicilar: number[] = [];
   readonly baslangicZamani = Date.now();
+  bitisZamani: number | null = null;
+  /** En son kullanılan girdi yöntemi (ilerleme raporunda gösterilir). */
+  girdi: Girdi = 'fare';
+
+  girdiBildir(g: Girdi) {
+    this.girdi = g;
+  }
 
   constructor(etkinlik: Etkinlik) {
     this.etkinlik = etkinlik;
@@ -49,6 +59,7 @@ export class Oyun {
       mesaj: null,
       sonEtkilesim: Date.now(),
       yanlisSayisi: 0,
+      ipucuSayisi: 0,
     };
   }
 
@@ -97,6 +108,7 @@ export class Oyun {
   }
 
   private bitir() {
+    this.bitisZamani = Date.now();
     this.guncelle({ bitti: true, tutulan: null, kapOdak: null, ipucuNesne: null });
     this.bildir('dogru', this.etkinlik.geri_bildirim.dogru);
   }
@@ -111,7 +123,7 @@ export class Oyun {
   ipucuVer() {
     if (this.durum.bitti || this.durum.tutulan) return;
     const hedef = this.kalanHedefler()[0];
-    this.guncelle({ ipucuNesne: hedef?.id ?? null, mesaj: { tur: 'ipucu', metin: this.etkinlik.yonerge, no: ++this.mesajNo } });
+    this.guncelle({ ipucuSayisi: this.durum.ipucuSayisi + 1, ipucuNesne: hedef?.id ?? null, mesaj: { tur: 'ipucu', metin: this.etkinlik.yonerge, no: ++this.mesajNo } });
     konus(this.etkinlik.yonerge);
     this.sonra(4500, () => {
       if (this.durum.ipucuNesne === hedef?.id) this.guncelle({ ipucuNesne: null }, false);
