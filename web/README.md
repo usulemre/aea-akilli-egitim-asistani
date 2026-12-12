@@ -66,6 +66,9 @@ VR destekleyen tarayıcıda (Quest Browser) etkinlik ekranında 🥽 düğmesi g
 
 - Gözlüksüz geliştirme: `npm run dev` ile açınca 🥽 düğmesi her zaman görünür ve Meta'nın öykünücüsü (IWER, MIT) açılır; eller ve baş sayfadaki panellerden fareyle yönetilir. Kumanda kipi için adrese `?kumanda=1` ekleyin. Öykünücü yalnız geliştirmede yüklenir, derlemeye girmez.
 - Dış bağlantı yok: el eklem noktalarından çizilir; kumanda düzeni `public/xr-kumanda/`'dan okunur (kütüphanenin varsayılanı dış CDN'dir).
+- VR paneli (`VrPanel`, @react-three/uikit): masanın arkasında göz hizasında; yönerge, başarı kartı ve etkinlik listesi. Seçim ve tekrar 3D tuvali yeniden kurmaz (VR oturumu kapanmasın diye).
+- Yazı tipi: uikit'in hazır yazı tiplerinde Türkçe harfler eksik. `public/yazitipi/roboto-tr-*.json`, Roboto 2.138 (Apache-2.0) TTF'inden üretildi: `node scripts/yazitipi-uret.mjs <Roboto-Medium.ttf> <Roboto-Bold.ttf>` (TTF'ler depoda tutulmaz; googlefonts/roboto-2 v2.138 `roboto-unhinted.zip`). Yeni karakter gerekirse betikteki `KARAKTERLER`'e ekleyip yeniden üretin.
+- Önbellek: VR parçası ve yazı tipleri ön önbelleğe girmez (her cihaza inmesin); ilk VR açılışında iner ve çevrimdışı için saklanır.
 - Gerçek cihazda ölçülecekler (72 fps, el takibi kararlılığı) yol haritasında 🥽 ile işaretli.
 
 ## Erişilebilirlik taraması

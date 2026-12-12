@@ -21,7 +21,7 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
   }, []);
 
   return (
-    <div className="sayfa">
+    <main className="sayfa">
       <h1>Emeği geçenler</h1>
       <p>
         AEA açık kaynaklıdır. Kodla çizilen nesneler dışında kullanılan 3D modeller aşağıdaki kaynaklardan, lisanslarına
@@ -56,9 +56,17 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </table>
       )}
       <p className="kucuk">3D model araması Powered by Poly Haven.</p>
+      <h2>Yazı tipi</h2>
+      <p>
+        VR ekranındaki yazılar Roboto yazı tipiyle çizilir: Copyright 2011 Google Inc., Apache License 2.0 (
+        <a href={`${import.meta.env.BASE_URL}yazitipi/LICENSE-Roboto.txt`} target="_blank" rel="noreferrer noopener">
+          lisans metni
+        </a>
+        ). Türkçe harfler için yeniden işlenmiş (MSDF) biçimde kullanılır.
+      </p>
       <button className="buyuk-dugme ikincil" onClick={geri}>
         ← Geri
       </button>
-    </div>
+    </main>
   );
 }

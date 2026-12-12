@@ -262,10 +262,10 @@ function CocukUygulamasi() {
         />
       ) : (
         <EtkinlikEkrani
-          // tur_no değişince bileşen sıfırdan kurulur (tekrar oyna).
+          // Tekrar oyna bileşenin içinde yapılır (3D tuval ve VR oturumu korunur).
           key={`${ekran.etkinlik.id}-${ekran.tur_no}`}
           etkinlik={ekran.etkinlik}
-          tekrar={() => setEkran({ ...ekran, tur_no: ekran.tur_no + 1 })}
+          etkinlikler={etkinlikler.filter((e) => e.sablon !== 'goster')}
           menuyeDon={() => setEkran({ tur: 'menu' })}
         />
       )}

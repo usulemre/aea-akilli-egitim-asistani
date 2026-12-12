@@ -9,7 +9,10 @@
  * Etkileşim: el çimdiği / kumanda tetiği, nesnelerin mevcut işaretçi olaylarını (tut → taşı → bırak, mıknatıslı
  * kaplar) çağırır; ayrı VR kuralı yoktur.
  */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Container, Text } from '@react-three/uikit';
+import type { Etkinlik } from '../etkinlik/sema';
+import { useDurum, type Oyun } from '../oyun/oyun';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { createXRStore, DefaultXRController, DefaultXRHand, useXR, useXRInputSourceStateContext, XR, XROrigin, XRSpace } from '@react-three/xr';
@@ -187,5 +190,141 @@ function VrSinif() {
         <meshStandardMaterial color="#bfe3f5" emissive="#bfe3f5" emissiveIntensity={0.3} />
       </mesh>
     </group>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// VR paneli (Aşama 6, 1B'nin ilk hali): masanın arkasında, göz hizasında, çocuğa dönük.
+
+/** Türkçe harfli yazı tipi (Roboto 2.138, Apache-2.0; scripts/yazitipi-uret.mjs). Hazır yazı tiplerinde ğ ş ı İ ç yok. */
+const YAZI_TIPI = {
+  roboto: {
+    medium: `${import.meta.env.BASE_URL}yazitipi/roboto-tr-medium.json`,
+    bold: `${import.meta.env.BASE_URL}yazitipi/roboto-tr-bold.json`,
+  },
+};
+const MAVI = '#1a73e8';
+
+interface PanelProps {
+  oyun: Oyun;
+  etkinlikler: Etkinlik[];
+  sec: (e: Etkinlik) => void;
+  tekrar: () => void;
+}
+
+/**
+ * Yönerge ve geri bildirim, başarı kartı ve etkinlik listesi. Düğmeler ≥10 cm (ışınla ya da parmakla basılır).
+ * Ölçek: 1 piksel = 1 mm (pixelSize 0.001 m, sahne biriminde VR_OLCEK ile çarpılır).
+ */
+export function VrPanel({ oyun, etkinlikler, sec, tekrar }: PanelProps) {
+  const [menu, setMenu] = useState(false);
+  const bitti = useDurum(oyun, (d) => d.bitti);
+  const mesaj = useDurum(oyun, (d) => d.mesaj);
+  useEffect(() => setMenu(false), [oyun]);
+  const e = oyun.etkinlik;
+  const MASA_ARKASI = -2.9;
+  return (
+    <group position={[0, (GOZ_MASA_USTU + 0.05) * VR_OLCEK, MASA_ARKASI]}>
+      <Container
+        pixelSize={0.001 * VR_OLCEK}
+        sizeX={0.9 * VR_OLCEK}
+        sizeY={0.5 * VR_OLCEK}
+        fontFamilies={YAZI_TIPI}
+        fontFamily="roboto"
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+        gap={24}
+        padding={32}
+        borderRadius={32}
+        backgroundColor="#ffffff"
+      >
+        {menu ? (
+          <EtkinlikListesi
+            etkinlikler={etkinlikler}
+            sec={(x) => {
+              setMenu(false);
+              sec(x);
+            }}
+            geri={() => setMenu(false)}
+          />
+        ) : bitti ? (
+          <>
+            <Text fontSize={64} fontWeight="bold" color={MAVI}>
+              Aferin!
+            </Text>
+            <Text fontSize={40} color="#1f2933" textAlign="center" maxWidth={800}>
+              {e.geri_bildirim.dogru}
+            </Text>
+            <Container flexDirection="row" gap={24}>
+              <Dugme metin="Tekrar oyna" onBas={tekrar} birincil />
+              <Dugme metin="Etkinlikler" onBas={() => setMenu(true)} />
+            </Container>
+          </>
+        ) : (
+          <>
+            <Text fontSize={48} fontWeight="bold" color="#1f2933" textAlign="center" maxWidth={820}>
+              {e.yonerge}
+            </Text>
+            <Text fontSize={34} color={mesaj?.tur === 'yanlis' ? '#b45309' : '#4b5563'} textAlign="center" maxWidth={820}>
+              {mesaj && mesaj.metin !== e.yonerge ? mesaj.metin : ' '}
+            </Text>
+            <Container flexDirection="row" gap={24}>
+              <Dugme metin="Tekrar dinle" onBas={() => oyun.yonergeyiOku()} birincil />
+              <Dugme metin="Etkinlikler" onBas={() => setMenu(true)} />
+            </Container>
+          </>
+        )}
+      </Container>
+    </group>
+  );
+}
+
+function EtkinlikListesi({ etkinlikler, sec, geri }: { etkinlikler: Etkinlik[]; sec: (e: Etkinlik) => void; geri: () => void }) {
+  const [sayfa, setSayfa] = useState(0);
+  const SAYFA = 6;
+  const sayfaSayisi = Math.max(1, Math.ceil(etkinlikler.length / SAYFA));
+  const liste = etkinlikler.slice(sayfa * SAYFA, (sayfa + 1) * SAYFA);
+  return (
+    <>
+      <Text fontSize={44} fontWeight="bold" color="#1f2933">
+        Bir oyun seç
+      </Text>
+      <Container flexDirection="row" flexWrap="wrap" justifyContent="center" gap={16} width={820}>
+        {liste.map((x) => (
+          <Dugme key={x.id} metin={x.baslik} onBas={() => sec(x)} genislik={260} />
+        ))}
+      </Container>
+      <Container flexDirection="row" gap={24}>
+        {sayfaSayisi > 1 && <Dugme metin="Önceki" onBas={() => setSayfa((s) => (s + sayfaSayisi - 1) % sayfaSayisi)} />}
+        <Dugme metin="Geri" onBas={geri} />
+        {sayfaSayisi > 1 && <Dugme metin="Sonraki" onBas={() => setSayfa((s) => (s + 1) % sayfaSayisi)} />}
+      </Container>
+    </>
+  );
+}
+
+function Dugme({ metin, onBas, birincil = false, genislik }: { metin: string; onBas: () => void; birincil?: boolean; genislik?: number }) {
+  return (
+    <Container
+      height={100}
+      minWidth={220}
+      width={genislik}
+      paddingX={28}
+      borderRadius={50}
+      alignItems="center"
+      justifyContent="center"
+      backgroundColor={birincil ? MAVI : '#e8eef3'}
+      hover={{ backgroundColor: birincil ? '#1557b0' : '#cfdbe5' }}
+      active={{ transformScale: 0.96 }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onBas();
+      }}
+    >
+      <Text fontSize={34} fontWeight="medium" color={birincil ? '#ffffff' : '#1f2933'} textAlign="center">
+        {metin}
+      </Text>
+    </Container>
   );
 }

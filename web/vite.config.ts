@@ -106,7 +106,19 @@ export default defineConfig({
         // Büyük yapay zekâ dosyaları ön önbelleğe alınmaz; ilk kamera etkinliğinde iner, sonra önbellekte kalır.
         // VR kütüphanesinin öykünücüsü ve sentetik odaları (emulate, *_room, office_*) pakette ayrı parça olarak
         // durur ama hiç yüklenmez (öykünücü kapalı); ön önbelleğe girip her cihaza ~5 MB indirilmesin.
-        globIgnores: ['modeller/**', 'assets/emulate-*.js', 'assets/*_room-*.js', 'assets/office_*-*.js'],
+        // VR'a özgü dosyalar (VR parçası, Türkçe MSDF yazı tipleri) yalnız gözlükte gerekir: ön önbelleğe girmez,
+        // ilk VR açılışında iner ve aşağıdaki kuralla önbellekte kalır. inter-*: uikit'in hazır yazı tipi (Türkçe
+        // harfi eksik, kullanılmıyor); worker-*: TTF'den yazı tipi üreten işçi (kullanılmıyor, yazı tipi hazır üretildi).
+        globIgnores: [
+          'modeller/**',
+          'yazitipi/**',
+          'assets/emulate-*.js',
+          'assets/*_room-*.js',
+          'assets/office_*-*.js',
+          'assets/inter-*.js',
+          'assets/worker-*.js',
+          'assets/vr-*.js',
+        ],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/api\//, /^\/depo\//],
         runtimeCaching: [
@@ -120,6 +132,12 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.includes('/modeller/'),
             handler: 'CacheFirst',
             options: { cacheName: 'aea-yz', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // VR parçası ve yazı tipleri: adları sabit/özetli, ilk VR açılışından sonra çevrimdışı da açılır.
+            urlPattern: ({ url }) => /^\/assets\/vr-.*\.js$/.test(url.pathname) || url.pathname.startsWith('/yazitipi/') || url.pathname.startsWith('/xr-kumanda/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'aea-vr', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/ses/'),

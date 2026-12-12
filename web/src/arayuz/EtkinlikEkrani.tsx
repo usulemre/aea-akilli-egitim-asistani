@@ -13,12 +13,20 @@ const ElKontrol = lazy(() => import('./ElKontrol').then((m) => ({ default: m.ElK
 
 interface Props {
   etkinlik: Etkinlik;
-  tekrar: () => void;
+  /** VR içi menüde seçilebilecek (3D) etkinlikler. */
+  etkinlikler?: Etkinlik[];
   menuyeDon: () => void;
 }
 
-export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
-  const oyun = useMemo(() => new Oyun(etkinlik), [etkinlik]);
+export function EtkinlikEkrani({ etkinlik: ilk, etkinlikler = [], menuyeDon }: Props) {
+  // Tekrar ve VR menüsünden seçim ekranı yeniden kurmadan yapılır: 3D tuval (ve açık VR oturumu) korunur,
+  // yalnız oyun ve sahnenin içi yenilenir.
+  const [aktif, setAktif] = useState({ etkinlik: ilk, no: 0 });
+  const etkinlik = aktif.etkinlik;
+  const tekrar = useCallback(() => setAktif((a) => ({ ...a, no: a.no + 1 })), []);
+  const sec = useCallback((e: Etkinlik) => setAktif((a) => ({ etkinlik: e, no: a.no + 1 })), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const oyun = useMemo(() => new Oyun(etkinlik), [aktif]);
   // Geliştirmede hata ayıklama için: konsoldan __oyun.al() ile durum okunur.
   if (import.meta.env.DEV) (window as unknown as { __oyun: Oyun }).__oyun = oyun;
 
@@ -102,6 +110,7 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
   const bitti = useDurum(oyun, (d) => d.bitti);
   // Başarı kartı biraz gecikmeyle açılır: çocuk önce sonucu (topun sepette olduğunu) görsün.
   const [kartAcik, setKartAcik] = useState(false);
+  useEffect(() => setKartAcik(false), [oyun]);
   useEffect(() => {
     if (!bitti) return;
     const z = window.setTimeout(() => setKartAcik(true), 1200);
@@ -116,9 +125,10 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
         <button className="yuvarlak-dugme" onClick={menuyeDon} aria-label="Etkinliklere dön">
           🏠
         </button>
-        <p className="yonerge" aria-live="polite">
+        {/* Yönerge ekranın başlığıdır (h1); değişince ekran okuyucu okur. */}
+        <h1 className="yonerge" aria-live="polite">
           {etkinlik.yonerge}
-        </p>
+        </h1>
         <button
           className={`yuvarlak-dugme${elModu ? ' secili' : ''}`}
           onClick={elDegistir}
@@ -139,7 +149,13 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
       </header>
 
       <main className="sahne-alani">
-        <Sahne oyun={oyun} hazir={sahneHazir} el={elModu && !vrAcik} vrSarici={vr?.VrSarici} />
+        <Sahne
+          oyun={oyun}
+          hazir={sahneHazir}
+          el={elModu && !vrAcik}
+          vrSarici={vr?.VrSarici}
+          vrPanel={vr && <vr.VrPanel oyun={oyun} etkinlikler={etkinlikler} sec={sec} tekrar={tekrar} />}
+        />
         {elModu && (
           <Suspense fallback={null}>
             <ElKontrol tercih={elTercihi} />

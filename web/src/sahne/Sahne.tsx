@@ -22,12 +22,15 @@ export function Sahne({
   hazir,
   el = false,
   vrSarici,
+  vrPanel,
 }: {
   oyun: Oyun;
   hazir: () => void;
   el?: boolean;
   /** VR parçası yüklendiyse XR bağlamı (sahne/vr.tsx); yoksa sahne yalnız ekranda çizilir. */
   vrSarici?: ComponentType<{ children: ReactNode }>;
+  /** VR içi panel (yönerge, başarı kartı, etkinlik listesi); yalnız VR oturumunda görünür. */
+  vrPanel?: ReactNode;
 }) {
   const Sarici = vrSarici ?? Fragment;
   const vr = useVrAcik();
@@ -55,7 +58,9 @@ export function Sahne({
       />
       <KameraAyari />
       <Sarici>
-      <Physics gravity={[0, -9.81, 0]}>
+      {vr && vrPanel}
+      {/* Oyun değişince (tekrar, VR'da başka etkinlik) fizik dünyası ve nesneler baştan kurulur. */}
+      <Physics key={oyunKimligi(oyun)} gravity={[0, -9.81, 0]}>
         <FizikAdimi />
         {el && <ElSurucu oyun={oyun} />}
         <HazirBildir hazir={hazir} />
@@ -71,6 +76,13 @@ export function Sahne({
       </Sarici>
     </Canvas>
   );
+}
+
+const oyunNo = new WeakMap<Oyun, number>();
+let sonOyunNo = 0;
+function oyunKimligi(o: Oyun) {
+  if (!oyunNo.has(o)) oyunNo.set(o, ++sonOyunNo);
+  return oyunNo.get(o)!;
 }
 
 /** Kamerayı masaya bakacak şekilde ayarlar; dikey ekranlarda (telefon) geri çekilir. */
