@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from .. import guvenlik as g
 from ..db import baglanti, denetle
+from ..tercihler import Tercihler, tercihleri_coz
 
 r = APIRouter(prefix="/api/siniflar", tags=["sınıf"])
 Ogretmen = Annotated[g.Kimlik, Depends(g.ogretmen_gerekli)]
@@ -21,7 +22,7 @@ class SinifYeni(BaseModel):
 class OgrenciYeni(BaseModel):
     takma_ad: str = Field(min_length=1, max_length=40)
     simge: str | None = None
-    tercihler: dict = Field(default_factory=dict)
+    tercihler: Tercihler = Field(default_factory=Tercihler)
 
 
 def _sinif_sahibi(b, sinif_id: int, k: g.Kimlik) -> dict:
@@ -63,9 +64,10 @@ def sinif_olustur(v: SinifYeni, k: Ogretmen) -> dict:
 def ogrenciler(sinif_id: int, k: Ogretmen) -> list[dict]:
     with baglanti() as b:
         _sinif_sahibi(b, sinif_id, k)
-        return b.execute(
+        satirlar = b.execute(
             "SELECT id, takma_ad, simge, tercihler FROM ogrenciler WHERE sinif_id = %s ORDER BY takma_ad", (sinif_id,)
         ).fetchall()
+    return [{**s, "tercihler": tercihleri_coz(s["tercihler"])} for s in satirlar]
 
 
 @r.post("/{sinif_id}/ogrenciler", status_code=201)
@@ -81,13 +83,28 @@ def ogrenci_ekle(sinif_id: int, v: OgrenciYeni, k: Ogretmen) -> dict:
             o = b.execute(
                 """INSERT INTO ogrenciler (sinif_id, takma_ad, simge, resim_sifre_ozet, tercihler)
                    VALUES (%s, %s, %s, %s, %s) RETURNING id, takma_ad, simge""",
-                (sinif_id, v.takma_ad.strip(), simge, g.parola_ozetle(g.resim_sifre_metni(resimler)), Jsonb(v.tercihler)),
+                (sinif_id, v.takma_ad.strip(), simge, g.parola_ozetle(g.resim_sifre_metni(resimler)), Jsonb(v.tercihler.model_dump())),
             ).fetchone()
         except UniqueViolation:
             raise HTTPException(409, "Bu takma ad sınıfta zaten var")
         denetle(b, k.id, "ogrenci_ekle", f"ogrenci:{o['id']}")
         b.commit()
     return {**o, "resimler": resimler}
+
+
+@r.put("/{sinif_id}/ogrenciler/{ogrenci_id}/tercihler")
+def tercih_kaydet(sinif_id: int, ogrenci_id: int, v: Tercihler, k: Ogretmen) -> dict:
+    with baglanti() as b:
+        _sinif_sahibi(b, sinif_id, k)
+        n = b.execute(
+            "UPDATE ogrenciler SET tercihler = %s WHERE id = %s AND sinif_id = %s",
+            (Jsonb(v.model_dump()), ogrenci_id, sinif_id),
+        ).rowcount
+        if not n:
+            raise HTTPException(404, "Öğrenci bulunamadı")
+        denetle(b, k.id, "ogrenci_tercih", f"ogrenci:{ogrenci_id}")
+        b.commit()
+    return v.model_dump()
 
 
 @r.post("/{sinif_id}/ogrenciler/{ogrenci_id}/yeni-sifre")

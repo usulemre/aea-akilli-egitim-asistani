@@ -1,7 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiHatasi, beniAl, cikisYap, type Ben } from '../api/istemci';
 import { RENK_ADI, RENKLER } from '../etkinlik/sema';
 import './panel.css';
+import { OgrenciAyarlari } from './OgrenciAyarlari';
+import type { Profil } from '../arayuz/profil';
 
 // Tanıma sekmesi yapay zekâ kütüphanelerini getirir: yalnız açılınca yüklenir.
 const Fotograflar = lazy(() => import('./Fotograflar').then((m) => ({ default: m.Fotograflar })));
@@ -169,6 +171,7 @@ interface Ogrenci {
   id: number;
   takma_ad: string;
   simge: string;
+  tercihler: Profil;
 }
 interface IlerlemeSatiri {
   ogrenci_id: number;
@@ -236,6 +239,7 @@ function SinifAyrinti({ sinif, degisti }: { sinif: Sinif; degisti: () => void })
   const [takma, setTakma] = useState('');
   const [kart, setKart] = useState<{ takma_ad: string; simge: string; resimler: string[] } | null>(null);
   const [silinecek, setSilinecek] = useState<number | null>(null);
+  const [ayar, setAyar] = useState<number | null>(null);
   const [hata, setHata] = useState<string | null>(null);
 
   const islem = async (f: () => Promise<void>) => {
@@ -287,10 +291,18 @@ function SinifAyrinti({ sinif, degisti }: { sinif: Sinif; degisti: () => void })
       <table className="p-tablo">
         <tbody>
           {ogr.veri?.map((o) => (
-            <tr key={o.id}>
-              <td>{o.simge}</td>
-              <td>{o.takma_ad}</td>
-              <td className="p-sag">
+            <Fragment key={o.id}>
+              <tr>
+                <td>{o.simge}</td>
+                <td>
+                  {o.takma_ad}
+                  <br />
+                  <small className="p-not">{profilOzeti(o.tercihler)}</small>
+                </td>
+                <td className="p-sag">
+                  <button className="p-dugme ikincil" aria-expanded={ayar === o.id} onClick={() => setAyar(ayar === o.id ? null : o.id)}>
+                    Ayarlar
+                  </button>
                 <button
                   className="p-dugme ikincil"
                   onClick={() =>
@@ -325,7 +337,22 @@ function SinifAyrinti({ sinif, degisti }: { sinif: Sinif; degisti: () => void })
                   <button className="p-dugme ikincil" onClick={() => setSilinecek(o.id)}>Sil</button>
                 )}
               </td>
-            </tr>
+              </tr>
+              {ayar === o.id && (
+                <tr>
+                  <td colSpan={3}>
+                    <OgrenciAyarlari
+                      yol={`/api/siniflar/${sinif.id}/ogrenciler/${o.id}/tercihler`}
+                      baslangic={o.tercihler}
+                      kapat={(k) => {
+                        setAyar(null);
+                        if (k) ogr.yenile();
+                      }}
+                    />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -680,4 +707,10 @@ function Etkinlikler() {
       </table>
     </section>
   );
+}
+
+function profilOzeti(p: Profil): string {
+  const girdi = { standart: 'fare/dokunma/klavye', tarama: `tek tuş (${(p.tarama_ms / 1000).toFixed(1)} sn)`, el: 'kamerayla el' }[p.girdi];
+  const destek = { destekli: 'destekli', standart: 'standart destek', bagimsiz: 'bağımsız' }[p.zorluk];
+  return `${girdi} · ${destek}`;
 }

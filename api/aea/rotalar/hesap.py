@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from .. import guvenlik as g
 from ..db import baglanti
+from ..tercihler import tercihleri_coz
 
 r = APIRouter(prefix="/api/hesap", tags=["hesap"])
 
@@ -58,7 +59,7 @@ def ogrenci_giris(v: OgrenciGiris, request: Request, response: Response) -> dict
     if not o or not g.parola_dogrula(o["resim_sifre_ozet"], g.resim_sifre_metni(v.resimler)):
         raise HTTPException(401, "Resimler doğru değil. Bir kez daha deneyelim.")
     g.oturum_ac(response, ogrenci_id=o["id"])
-    return {"tur": "ogrenci", "id": o["id"], "ad": o["takma_ad"]}
+    return {"tur": "ogrenci", "id": o["id"], "ad": o["takma_ad"], "tercihler": _ogrenci_tercihleri(o["id"])}
 
 
 @r.post("/cikis")
@@ -69,4 +70,12 @@ def cikis(request: Request, response: Response) -> dict:
 
 @r.get("/ben")
 def ben(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
+    if k.tur == "ogrenci":
+        return {"tur": k.tur, "id": k.id, "ad": k.ad, "tercihler": _ogrenci_tercihleri(k.id)}
     return {"tur": k.tur, "id": k.id, "ad": k.ad}
+
+
+def _ogrenci_tercihleri(ogrenci_id: int) -> dict:
+    with baglanti() as b:
+        s = b.execute("SELECT tercihler FROM ogrenciler WHERE id = %s", (ogrenci_id,)).fetchone()
+    return tercihleri_coz(s["tercihler"] if s else None)

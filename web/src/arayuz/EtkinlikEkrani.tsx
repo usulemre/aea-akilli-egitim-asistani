@@ -5,6 +5,7 @@ import { Sahne } from '../sahne/Sahne';
 import { sustur } from '../ses/ses';
 import { denemeKaydet } from '../ilerleme/kayit';
 import { elTercihiAl, elTercihiKaydet, type ElTercihi } from './elTercihi';
+import { taramaAcikMi, taramaSaglayici } from './tarama';
 
 // El takibi modeli ve MediaPipe yalnız ✋ açılınca yüklenir.
 const ElKontrol = lazy(() => import('./ElKontrol').then((m) => ({ default: m.ElKontrol })));
@@ -70,6 +71,18 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
 
   useKlavye(oyun);
 
+  // Tek tuş tarama: nesneler (tutarken kaplar) sırayla vurgulanır; tuş al/bırak/seç yapar (useKlavye).
+  useEffect(() => {
+    taramaSaglayici(() => {
+      const d = oyun.al();
+      if (d.bitti) return false;
+      if (d.tutulan) oyun.kapGez(1);
+      else oyun.nesneGez(1);
+      return true;
+    });
+    return () => taramaSaglayici(null);
+  }, [oyun]);
+
   const bitti = useDurum(oyun, (d) => d.bitti);
   // Başarı kartı biraz gecikmeyle açılır: çocuk önce sonucu (topun sepette olduğunu) görsün.
   const [kartAcik, setKartAcik] = useState(false);
@@ -123,7 +136,13 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
           </div>
         )}
         <p className="klavye-ipucu" aria-hidden="true">
-          {elModu
+          {taramaAcikMi()
+            ? etkinlik.sablon === 'bul'
+              ? 'Tek tuş: istediğin yanınca bas'
+              : tutuluyor
+                ? 'Tek tuş: koyacağın yer yanınca bas'
+                : 'Tek tuş: alacağın şey yanınca bas'
+            : elModu
             ? etkinlik.sablon === 'bul'
               ? 'El: parmaklarını birleştir = seç'
               : 'El: parmaklarını birleştir = al · elini aç = bırak'
@@ -168,7 +187,7 @@ function useKlavye(oyun: Oyun) {
       if (d.bitti) return;
       // Butonlar odaktayken Enter/Boşluk butona ait olsun.
       if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
-      if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Tab', 'Enter', ' '].includes(e.key)) oyun.girdiBildir('klavye');
+      if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Tab', 'Enter', ' '].includes(e.key)) oyun.girdiBildir(taramaAcikMi() ? 'tarama' : 'klavye');
 
       const ileri = e.key === 'ArrowRight' || e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey);
       const geri = e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);

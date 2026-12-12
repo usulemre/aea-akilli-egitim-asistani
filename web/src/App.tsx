@@ -7,6 +7,11 @@ import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, model
 import { ogrenciOturumuAyarla } from './ilerleme/kayit';
 import { OgrenciGiris } from './arayuz/OgrenciGiris';
 import { EmegiGecenler } from './arayuz/EmegiGecenler';
+import { profilAl, profilUygula, zorlukUygula } from './arayuz/profil';
+import { taramaAcikMi, taramayiBaslat, yerelTaramaAyarla } from './arayuz/tarama';
+
+profilUygula(profilAl());
+taramayiBaslat();
 
 // 3D sahne (three.js + fizik) ve öğretmen paneli ayrı parçalarda: başlangıç ve menü anında açılır.
 const EtkinlikEkrani = lazy(() => import('./arayuz/EtkinlikEkrani').then((m) => ({ default: m.EtkinlikEkrani })));
@@ -52,6 +57,9 @@ function CocukUygulamasi() {
   const icerikYukle = useCallback(async (b: Ben | null) => {
     setBen(b);
     ogrenciOturumuAyarla(b?.tur === 'ogrenci');
+    // Öğretmenin ayarladığı profil (çevrimdışı açılışta cihazdaki son profil kalır).
+    if (!b) profilUygula(null);
+    else if (b.tercihler) profilUygula(b.tercihler);
     if (!b) {
       setEtkinlikler(ETKINLIKLER);
       modelleriAyarla([]);
@@ -130,6 +138,7 @@ function CocukUygulamasi() {
               🏫 Sınıfımla gir
             </button>
           )}
+          {(!ben || profilAl().girdi !== 'tarama') && <TaramaDugmesi />}
           <a className="metin-dugme" href="#/panel">
             👩‍🏫 Öğretmen
           </a>
@@ -190,7 +199,8 @@ function CocukUygulamasi() {
             <li key={e.id}>
               <button
                 className="kart"
-                onClick={() => setEkran({ tur: 'etkinlik', etkinlik: e, tur_no: 0 })}
+                onClick={() => setEkran({ tur: 'etkinlik', etkinlik: zorlukUygula(e), tur_no: 0 })}
+                data-kendi-okur
                 onFocus={() => konus(e.baslik)}
                 onMouseEnter={() => konus(e.baslik)}
               >
@@ -234,5 +244,22 @@ function CocukUygulamasi() {
         />
       )}
     </Suspense>
+  );
+}
+
+/** Girişsiz cihazda tek tuş taramayı aç/kapat (öğrencinin profili varsa öğretmen panelinden ayarlanır). */
+function TaramaDugmesi() {
+  const [acik, setAcik] = useState(taramaAcikMi);
+  return (
+    <button
+      className="metin-dugme"
+      aria-pressed={acik}
+      onClick={() => {
+        yerelTaramaAyarla(!acik);
+        setAcik(!acik);
+      }}
+    >
+      🔘 Tek tuşla oyna: {acik ? 'açık' : 'kapalı'}
+    </button>
   );
 }

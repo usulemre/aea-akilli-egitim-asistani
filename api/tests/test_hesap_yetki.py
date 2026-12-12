@@ -87,3 +87,24 @@ def test_yonetici_uclari_ogretmene_kapali(ogretmen, yonetici):
     assert ogretmen.post("/api/katalog/nesneler/1/karar", json={"karar": "onayli"}).status_code == 403
     assert ogretmen.get("/api/isler").status_code == 403
     assert yonetici.get("/api/isler").status_code == 200
+
+
+def test_ogrenci_tercih_profili(istemci, ogretmen, ogretmen2):
+    s, o = _sinif_ve_ogrenci(ogretmen, "Laleler", "Ece")
+    yol = f"/api/siniflar/{s['id']}/ogrenciler/{o['id']}/tercihler"
+    # Varsayılan profil eksiksiz döner.
+    assert ogretmen.get(f"/api/siniflar/{s['id']}/ogrenciler").json()[0]["tercihler"]["girdi"] == "standart"
+
+    yeni = {"girdi": "tarama", "tarama_ms": 2500, "zorluk": "destekli", "ses_hizi": 0.8, "el": {"taraf": "sol", "bekleyerek": True}}
+    assert ogretmen.put(yol, json=yeni).json() == yeni
+    # Tanı/engel gibi alanlar ve sınır dışı değerler kabul edilmez (yalnız tercih tutulur).
+    assert ogretmen.put(yol, json={**yeni, "tani": "otizm"}).status_code == 422
+    assert ogretmen.put(yol, json={**yeni, "tarama_ms": 100}).status_code == 422
+    # Başka öğretmen bu öğrenciyi göremez/değiştiremez.
+    assert ogretmen2.put(yol, json=yeni).status_code == 404
+
+    y = istemci.post("/api/hesap/ogrenci-giris", json={"sinif_kodu": s["kod"], "takma_ad": "Ece", "resimler": o["resimler"]})
+    assert y.json()["tercihler"] == yeni
+    assert istemci.get("/api/hesap/ben").json()["tercihler"] == yeni
+    # Öğrenci kendi profilini değiştiremez.
+    assert istemci.put(yol, json={**yeni, "zorluk": "bagimsiz"}).status_code == 403

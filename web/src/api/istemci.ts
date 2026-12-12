@@ -39,6 +39,8 @@ export interface Ben {
   tur: Rol;
   id: number;
   ad: string;
+  /** Yalnız öğrenci: öğretmenin ayarladığı tercih profili. */
+  tercihler?: import('../arayuz/profil').Profil;
 }
 
 /** Oturum bilgisi. null: giriş yok. 'ulasilamadi': sunucuya erişilemedi (çevrimdışı olabilir). */

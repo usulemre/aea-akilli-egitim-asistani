@@ -305,7 +305,7 @@ Mac kapalıysa işler kuyrukta bekler ("işleniyor"). Bu, ücretsiz mimarinin bi
 | **İnsan sesi kaydı (öğretmen/gönüllü)** | ✅ | ✅ | en sıcak ses, özel eğitimde değerli | aynı | bizim | **ANA kaynak**; panelde "cümleyi kaydet" |
 | Piper tr_TR-dfki | ✅ | ✅ | iyi | ~63 MB | **CC BY-NC-SA 4.0 → ticari değil** ([model kartı](https://huggingface.co/rhasspy/piper-voices/blob/main/tr/tr_TR/dfki/medium/MODEL_CARD)) | sadece ticari olmayan senaryoda |
 | MMS-TTS tur, Coqui XTTS-v2 | ✅ | ✅ | orta/iyi | – | ticari değil | ❌ |
-| FreyaTTS / EMA / Pocket-TTS-tr | ✅ | ✅ | ⚠ dinlenecek | ⚠ | Apache-2.0 / CC-BY olarak bildiriliyor (ikincil [kaynak](https://www.ssdnodes.com/learn/open-source-turkish-tts-models-compared)) ⚠ | Aşama 8'de lisans ve kalite testi |
+| EMA Lightning / FreyaTTS-small | ✅ | ✅ | ⚠ dinlenecek | ⚠ | Kart Apache-2.0, ama **eğitim verisinin lisansı belirtilmemiş** (D8, 12.12.2026) | Geliştiriciden yazılı onay alınmadan kullanılmaz; ana kaynak insan sesi kaydı |
 | macOS `say` çıktısı | ✅ | – | iyi | – | Apple sistem seslerinin dağıtımı kısıtlı ⚠ | ❌ dağıtım için |
 
 **Türkçe ek sorunu:** "Kırmızı **elmayı** bul" gibi ekli cümleler parça birleştirmeyle bozulur. Bu yüzden nesne başına hal ekli kayıtlar (elma, elmayı, elmaya) + kalıp cümleler kullanılır; ses parçaları etkinlik JSON'unda tanımlanır. "🔊 Tekrar dinle" düğmesi her ekranda bulunur.

@@ -104,3 +104,7 @@
 .model-hatalar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .model-hata { margin: 0; font-size: 13px; }
 .model-hata img, .model-hata-yok { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f4f6f8; display: grid; place-items: center; }
+.p-ayarlar { display: grid; gap: 12px; padding: 12px; background: #f4f8fb; border-radius: 10px; }
+.p-ayarlar fieldset { border: 1px solid #d5dee6; border-radius: 8px; padding: 8px 12px; display: grid; gap: 6px; }
+.p-ayarlar legend { font-weight: 700; padding: 0 4px; }
+.panel label.p-secenek { display: flex; gap: 8px; align-items: center; font-weight: 400; }

@@ -20,7 +20,7 @@ class Deneme(BaseModel):
     sure_ms: int = Field(ge=0, le=3 * 3600 * 1000)
     yanlis_sayisi: int = Field(ge=0, le=1000)
     ipucu_sayisi: int = Field(ge=0, le=1000)
-    girdi: Literal["fare", "dokunma", "klavye", "kamera", "kamera_el", "vr_el", "vr_kol"]
+    girdi: Literal["fare", "dokunma", "klavye", "tarama", "kamera", "kamera_el", "vr_el", "vr_kol"]
     cihaz: Literal["masaustu", "tablet", "telefon", "vr"]
     zaman: datetime
 
