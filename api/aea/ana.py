@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import ayarlar
 from .db import baglanti, goclari_uygula, havuz_kapat
-from .rotalar import deneme, etkinlik, hesap, katalog, sinif
+from .rotalar import deneme, etkinlik, hesap, katalog, sinif, tanima
 
 
 @asynccontextmanager
@@ -43,7 +43,7 @@ async def csrf_ve_basliklar(request: Request, call_next):
     return yanit
 
 
-for modul in (hesap, sinif, etkinlik, deneme, katalog):
+for modul in (hesap, sinif, etkinlik, deneme, katalog, tanima):
     app.include_router(modul.r)
 
 ayarlar.DEPO_KLASORU.mkdir(parents=True, exist_ok=True)

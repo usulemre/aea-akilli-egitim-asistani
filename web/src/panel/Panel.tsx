@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiHatasi, beniAl, cikisYap, type Ben } from '../api/istemci';
 import { RENK_ADI, RENKLER } from '../etkinlik/sema';
 import './panel.css';
+
+// Tanıma sekmesi yapay zekâ kütüphanelerini getirir: yalnız açılınca yüklenir.
+const Tanima = lazy(() => import('./Tanima').then((m) => ({ default: m.Tanima })));
 
 /**
  * Öğretmen ve yönetici paneli (yetişkin arayüzü; çocuk ekranlarından ayrı parça olarak yüklenir).
  * Sınıf/öğrenci yönetimi, ilerleme, nesne arama ve ekleme, onay kuyruğu, etkinlik yayını.
  */
 
-type Sekme = 'siniflar' | 'nesneler' | 'onay' | 'etkinlikler';
+type Sekme = 'siniflar' | 'nesneler' | 'tanima' | 'onay' | 'etkinlikler';
 
 export function Panel() {
   const [ben, setBen] = useState<Ben | null | undefined>(undefined);
@@ -28,6 +31,7 @@ export function Panel() {
         <nav className="panel-sekmeler" role="tablist">
           <SekmeDugme ad="siniflar" sekme={sekme} sec={setSekme}>Sınıflar</SekmeDugme>
           <SekmeDugme ad="nesneler" sekme={sekme} sec={setSekme}>Nesneler</SekmeDugme>
+          <SekmeDugme ad="tanima" sekme={sekme} sec={setSekme}>Tanıma</SekmeDugme>
           {ben.tur === 'yonetici' && <SekmeDugme ad="onay" sekme={sekme} sec={setSekme}>Onay kuyruğu</SekmeDugme>}
           <SekmeDugme ad="etkinlikler" sekme={sekme} sec={setSekme}>Etkinlikler</SekmeDugme>
         </nav>
@@ -50,6 +54,11 @@ export function Panel() {
       <main className="panel-govde">
         {sekme === 'siniflar' && <Siniflar />}
         {sekme === 'nesneler' && <Nesneler />}
+        {sekme === 'tanima' && (
+          <Suspense fallback={<p>Yükleniyor…</p>}>
+            <Tanima />
+          </Suspense>
+        )}
         {sekme === 'onay' && <OnayKuyrugu />}
         {sekme === 'etkinlikler' && <Etkinlikler />}
       </main>

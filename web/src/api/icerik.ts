@@ -16,14 +16,31 @@ export interface KatalogNesnesi {
   boyut: number;
 }
 
+export interface TanimaKaydi {
+  ad: string;
+  model: string;
+  gommeler: number[][];
+}
+
 export interface Manifest {
   surum: string;
   nesneler: KatalogNesnesi[];
   etkinlikler: unknown[];
+  tanima?: TanimaKaydi[];
 }
 
 const ANAHTAR = 'aea.manifest';
 let modeller: KatalogNesnesi[] = [];
+let tanima: TanimaKaydi[] = [];
+
+export function tanimaAyarla(t: TanimaKaydi[] | undefined) {
+  tanima = t ?? [];
+}
+
+/** K2 prototipleri (yalnız verilen modelle üretilmiş olanlar; model değişirse eski gömmeler kullanılmaz). */
+export function tanimaPrototipleri(model: string): { ad: string; gommeler: Float32Array[] }[] {
+  return tanima.filter((t) => t.model === model).map((t) => ({ ad: t.ad, gommeler: t.gommeler.map((g) => Float32Array.from(g)) }));
+}
 
 export function modelleriAyarla(m: KatalogNesnesi[]) {
   modeller = m;
@@ -80,4 +97,5 @@ export async function modelleriHazirla(m: KatalogNesnesi[], ilerleme: (oran: num
 export function manifestiUnut() {
   localStorage.removeItem(ANAHTAR);
   modeller = [];
+  tanima = [];
 }

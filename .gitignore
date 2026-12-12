@@ -36,3 +36,6 @@ models/
 # Yerel geliştirme verisi
 .veri/
 api/depo/
+
+# Yapay zekâ dosyaları (npm run yz-hazirla üretir)
+web/public/modeller/

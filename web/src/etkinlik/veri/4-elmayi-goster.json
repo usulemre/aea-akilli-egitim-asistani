@@ -1,0 +1,16 @@
+{
+  "surum": 0,
+  "id": "kirmizi-elmayi-goster",
+  "baslik": "Kırmızı elmayı göster",
+  "simge": "📷",
+  "sablon": "goster",
+  "yonerge": "Kırmızı bir elmayı kameraya göster.",
+  "nesneler": [],
+  "kaplar": [],
+  "hedef": { "goster": { "nesne": "elma", "renk": "kirmizi" } },
+  "geri_bildirim": {
+    "dogru": "Harika! Kırmızı elmayı gösterdin.",
+    "yanlis": "Bu elma değil. Kırmızı elmayı gösterelim."
+  },
+  "zorluk": { "miknatis": false, "ipucu_sn": 20 }
+}

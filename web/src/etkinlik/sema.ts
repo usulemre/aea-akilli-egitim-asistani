@@ -7,7 +7,7 @@
 export const RENKLER = ['kirmizi', 'mavi', 'sari', 'yesil', 'mor', 'turuncu'] as const;
 export const NESNE_TURLERI = ['elma', 'muz', 'top', 'kalem', 'kup', 'ucgen', 'kare', 'daire'] as const;
 export const KAP_TURLERI = ['sepet', 'kutu'] as const;
-export const SABLONLAR = ['bul', 'tasi', 'siniflandir'] as const;
+export const SABLONLAR = ['bul', 'tasi', 'siniflandir', 'goster'] as const;
 
 export type Renk = (typeof RENKLER)[number];
 export type NesneTuru = (typeof NESNE_TURLERI)[number];
@@ -44,6 +44,8 @@ export interface Hedef {
   kural?: Kural;
   /** Taşı / sınıflandır şablonlarında nesnenin bırakılacağı kap. */
   kap?: string;
+  /** Göster şablonu: çocuğun kameraya göstereceği gerçek nesne (Türkçe ad) ve isteğe bağlı renk. */
+  goster?: { nesne: string; renk?: Renk };
 }
 
 export interface Etkinlik {
@@ -119,8 +121,16 @@ export function etkinlikDogrula(veri: unknown): Etkinlik {
   if (e.surum !== 0) hata(id, 'desteklenmeyen sürüm');
   if (!e.id || !e.baslik || !e.yonerge) hata(id, 'id, baslik ve yonerge zorunlu');
   if (!SABLONLAR.includes(e.sablon)) hata(id, `bilinmeyen şablon "${e.sablon}"`);
-  if (!Array.isArray(e.nesneler) || e.nesneler.length === 0) hata(id, 'en az bir nesne gerekli');
-  if (!Array.isArray(e.kaplar)) hata(id, 'kaplar bir dizi olmalı');
+  if (!Array.isArray(e.nesneler) || !Array.isArray(e.kaplar)) hata(id, 'nesneler ve kaplar dizi olmalı');
+  if (e.sablon === 'goster') {
+    const g = e.hedef?.goster;
+    if (!g || typeof g.nesne !== 'string' || !g.nesne.trim()) hata(id, 'göster şablonunda hedef.goster.nesne zorunlu');
+    if (g.renk !== undefined && !RENKLER.includes(g.renk)) hata(id, `bilinmeyen renk "${g.renk}"`);
+    if (!e.geri_bildirim?.dogru || !e.geri_bildirim?.yanlis) hata(id, 'geri_bildirim.dogru ve .yanlis zorunlu');
+    if (!(e.zorluk?.ipucu_sn > 0)) hata(id, 'zorluk.ipucu_sn zorunlu');
+    return e;
+  }
+  if (e.nesneler.length === 0) hata(id, 'en az bir nesne gerekli');
 
   const idler = new Set<string>();
   for (const n of e.nesneler) {

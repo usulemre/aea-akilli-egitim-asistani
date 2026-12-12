@@ -12,6 +12,7 @@ from .. import guvenlik as g
 from ..db import baglanti, denetle
 from ..kaynaklar import polyhaven
 from ..sozluk import terimler
+from .tanima import manifest_tanima
 
 r = APIRouter(prefix="/api", tags=["katalog"])
 Ogretmen = Annotated[g.Kimlik, Depends(g.ogretmen_gerekli)]
@@ -152,6 +153,7 @@ def manifest(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
             for n in ns if n["glb_yolu"]
         ],
         "etkinlikler": [e["veri"] for e in es],
+        "tanima": manifest_tanima(),
     }
 
 

@@ -180,3 +180,24 @@ button:focus-visible { outline: 5px solid var(--vurgu); outline-offset: 4px; }
 .sifre-noktalari span { width: min(9vh, 72px); height: min(9vh, 72px); font-size: min(5vh, 40px); }
 .sifre-noktalari { margin-bottom: 8px; }
 .resim-dugme { font-size: min(9vh, 72px); }
+
+/* --- Kameraya göster (Aşama 3) --- */
+.kamera-alani { background: #0f1a22; overflow: hidden; }
+.kamera-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kamera-video.ayna { transform: scaleX(-1); }
+.kamera-video.gizli { visibility: hidden; }
+.kamera-cerceve {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  /* Analizdeki orta kare: kısa kenarın %70'i (object-fit: cover ile yaklaşık eşleşir). */
+  width: min(70vmin, 70%); aspect-ratio: 1; border: 6px dashed rgba(255, 255, 255, 0.9); border-radius: 28px;
+  box-shadow: 0 0 0 100vmax rgba(15, 26, 34, 0.35);
+}
+.kamera-gosterge {
+  position: absolute; left: 16px; top: 16px; background: #c62828; color: #fff; font-weight: 700; font-size: 18px;
+  padding: 8px 14px; border-radius: 999px;
+}
+.kamera-ayikla { position: absolute; right: 12px; bottom: 12px; color: #fff; font: 13px/1.3 ui-monospace, monospace; background: rgba(0,0,0,.5); padding: 4px 8px; border-radius: 6px; }
+.kamera-baslat {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center;
+  background: var(--zemin); padding: 24px;
+}

@@ -3,7 +3,7 @@ import { ETKINLIKLER } from './etkinlik/yukle';
 import type { Etkinlik } from './etkinlik/sema';
 import { kayitlariYukle, konus, sesiEtkinlestir, turkceSesVarMi } from './ses/ses';
 import { beniAl, cikisYap, type Ben } from './api/istemci';
-import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla } from './api/icerik';
+import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla, tanimaAyarla } from './api/icerik';
 import { ogrenciOturumuAyarla } from './ilerleme/kayit';
 import { OgrenciGiris } from './arayuz/OgrenciGiris';
 import { EmegiGecenler } from './arayuz/EmegiGecenler';
@@ -11,6 +11,8 @@ import { EmegiGecenler } from './arayuz/EmegiGecenler';
 // 3D sahne (three.js + fizik) ve öğretmen paneli ayrı parçalarda: başlangıç ve menü anında açılır.
 const EtkinlikEkrani = lazy(() => import('./arayuz/EtkinlikEkrani').then((m) => ({ default: m.EtkinlikEkrani })));
 const Panel = lazy(() => import('./panel/Panel').then((m) => ({ default: m.Panel })));
+const GosterEkrani = lazy(() => import('./arayuz/GosterEkrani').then((m) => ({ default: m.GosterEkrani })));
+const Olcum = lazy(() => import('./olcum/Olcum').then((m) => ({ default: m.Olcum })));
 
 type Ekran =
   | { tur: 'baslangic' }
@@ -19,20 +21,20 @@ type Ekran =
   | { tur: 'emegi-gecenler' }
   | { tur: 'etkinlik'; etkinlik: Etkinlik; tur_no: number };
 
-const panelAdresi = () => window.location.hash.startsWith('#/panel');
+const adres = () => (window.location.hash.startsWith('#/panel') ? 'panel' : window.location.hash.startsWith('#/olcum') ? 'olcum' : 'cocuk');
 
 export function App() {
-  const [panel, setPanel] = useState(panelAdresi);
+  const [sayfa, setSayfa] = useState(adres);
   useEffect(() => {
-    const f = () => setPanel(panelAdresi());
+    const f = () => setSayfa(adres());
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
 
-  if (panel) {
+  if (sayfa !== 'cocuk') {
     return (
       <Suspense fallback={<div className="yukleniyor" role="status">Hazırlanıyor…</div>}>
-        <Panel />
+        {sayfa === 'panel' ? <Panel /> : <Olcum />}
       </Suspense>
     );
   }
@@ -62,6 +64,7 @@ function CocukUygulamasi() {
     const es = manifestEtkinlikleri(s.manifest);
     setEtkinlikler(es.length ? es : ETKINLIKLER);
     modelleriAyarla(s.manifest.nesneler);
+    tanimaAyarla(s.manifest.tanima);
     if (s.manifest.nesneler.length) {
       await modelleriHazirla(s.manifest.nesneler, setHazirlik);
       setHazirlik(null);
@@ -213,13 +216,23 @@ function CocukUygulamasi() {
 
   return (
     <Suspense fallback={<div className="yukleniyor" role="status">Hazırlanıyor…</div>}>
-      <EtkinlikEkrani
-        // tur_no değişince bileşen sıfırdan kurulur (tekrar oyna).
-        key={`${ekran.etkinlik.id}-${ekran.tur_no}`}
-        etkinlik={ekran.etkinlik}
-        tekrar={() => setEkran({ ...ekran, tur_no: ekran.tur_no + 1 })}
-        menuyeDon={() => setEkran({ tur: 'menu' })}
-      />
+      {ekran.etkinlik.sablon === 'goster' ? (
+        // Kamera etkinliği: 3D sahne yüklenmez; yapay zekâ modelleri yalnız burada iner.
+        <GosterEkrani
+          key={`${ekran.etkinlik.id}-${ekran.tur_no}`}
+          etkinlik={ekran.etkinlik}
+          tekrar={() => setEkran({ ...ekran, tur_no: ekran.tur_no + 1 })}
+          menuyeDon={() => setEkran({ tur: 'menu' })}
+        />
+      ) : (
+        <EtkinlikEkrani
+          // tur_no değişince bileşen sıfırdan kurulur (tekrar oyna).
+          key={`${ekran.etkinlik.id}-${ekran.tur_no}`}
+          etkinlik={ekran.etkinlik}
+          tekrar={() => setEkran({ ...ekran, tur_no: ekran.tur_no + 1 })}
+          menuyeDon={() => setEkran({ tur: 'menu' })}
+        />
+      )}
     </Suspense>
   );
 }

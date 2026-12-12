@@ -27,6 +27,10 @@ Gereksinim: Node.js 20.19+. Hesaplı kullanım (sınıf girişi, öğretmen pane
 | `src/sahne/` | 3D sahne, masa, kaplar, kodla üretilen modeller |
 | `src/ses/ses.ts` | Sesli yönerge: kayıtlı dosya → yoksa tarayıcının Türkçe sesi; yumuşak efekt sesleri |
 | `src/arayuz/` | Etkinlik ekranı, klavye denetimi, ipucu zamanlayıcısı, başarı kartı |
+| `src/yz/` | Cihazda yapay zekâ: K0 MediaPipe nesne algılama, K1 renk (saf JS), K2 DINOv2 gömme + prototip, `tanici.ts` karar katmanı |
+| `src/arayuz/GosterEkrani.tsx` | “Kameraya göster” etkinliği (kamera açık göstergesi, çerçeve, birkaç kare kararlılık, fotoğraf yedeği) |
+| `src/panel/Tanima.tsx` | Öğretmen: fotoğraf çek → tanı; sunucuya yalnız gömme vektörü gider |
+| `src/olcum/Olcum.tsx` | `/#/olcum` ölçüm sayfası: hız, bellek, K0/K1 doğruluğu, K2 öğrenme eğrisi ve eşik taraması |
 | `public/ses/index.json` | Kayıtlı sesler: `{ "Topu al ve sepete koy.": "topu-al.ogg" }` |
 
 ## Denetimler
@@ -37,4 +41,10 @@ Gereksinim: Node.js 20.19+. Hesaplı kullanım (sınıf girişi, öğretmen pane
 
 ## Yeni etkinlik ekleme
 
-`src/etkinlik/veri/` içine yeni bir JSON dosyası koyun. Şablonlar: `bul`, `tasi`, `siniflandir`. Alanlar için mevcut üç dosyaya ve `sema.ts`'e bakın; hatalı dosya uygulama açılırken açıklayıcı bir hatayla reddedilir.
+`src/etkinlik/veri/` içine yeni bir JSON dosyası koyun. Şablonlar: `bul`, `tasi`, `siniflandir`, `goster` (kamera; `hedef.goster = { nesne, renk? }`, nesne ve kap gerekmez). Alanlar için mevcut üç dosyaya ve `sema.ts`'e bakın; hatalı dosya uygulama açılırken açıklayıcı bir hatayla reddedilir.
+
+## Yapay zekâ dosyaları ve ölçüm
+
+- `npm run dev` / `npm run build` önce `scripts/yz-hazirla.mjs`'i çalıştırır: EfficientDet-Lite0 (Apache-2.0) ve DINOv2-small q8 (Apache-2.0) **sabit sürüm ve SHA-256** ile `public/modeller/`'e iner; MediaPipe ve ONNX Runtime WASM'ı `node_modules`'tan kopyalanır. Hepsi kendi sitemizden sunulur (~44 MB; yalnız kamera etkinliği açılınca iner, sonra önbellekte kalır).
+- Kamera görüntüsü cihazda işlenir. Derlenmiş sürümde CSP `connect-src 'self'` ile sayfa başka adrese bağlanamaz; yayında aynı başlıklar `public/_headers` ile gönderilir.
+- Ölçüm: `/#/olcum` → klasör seçin (`set/elma/*.jpg`, renk için `set/kirmizi/*.jpg`). Geliştirmede `AEA_TEST_SET=/yol/set npm run dev` ile klasör sunucudan okunur (yalnız `vite` geliştirme sunucusu, derlemeye girmez).

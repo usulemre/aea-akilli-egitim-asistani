@@ -8,12 +8,17 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "yz-hazirla": "node scripts/yz-hazirla.mjs",
+    "predev": "node scripts/yz-hazirla.mjs",
+    "prebuild": "node scripts/yz-hazirla.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.4.0",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@react-three/rapier": "2.2.0",
+    "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"

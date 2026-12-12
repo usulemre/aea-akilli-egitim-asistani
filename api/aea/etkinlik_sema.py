@@ -29,10 +29,16 @@ class Kural(BaseModel, extra="forbid"):
     renk: Renk | None = None
 
 
+class Goster(BaseModel, extra="forbid"):
+    nesne: str = Field(min_length=1, max_length=60)
+    renk: Renk | None = None
+
+
 class Hedef(BaseModel, extra="forbid"):
     nesne: str | None = None
     kural: Kural | None = None
     kap: str | None = None
+    goster: Goster | None = None
 
 
 class GeriBildirim(BaseModel, extra="forbid"):
@@ -51,9 +57,9 @@ class Etkinlik(BaseModel, extra="forbid"):
     id: str = Kimlik
     baslik: str = Field(min_length=1, max_length=80)
     simge: str = Field(min_length=1, max_length=8)
-    sablon: Literal["bul", "tasi", "siniflandir"]
+    sablon: Literal["bul", "tasi", "siniflandir", "goster"]
     yonerge: str = Field(min_length=1, max_length=200)
-    nesneler: list[Nesne] = Field(min_length=1, max_length=12)
+    nesneler: list[Nesne] = Field(max_length=12)
     kaplar: list[Kap] = Field(max_length=4)
     hedef: Hedef
     geri_bildirim: GeriBildirim
@@ -68,6 +74,12 @@ class Etkinlik(BaseModel, extra="forbid"):
             if not (-3.6 <= n.konum[0] <= 3.6 and -2.1 <= n.konum[1] <= 2.1):
                 raise ValueError(f"{n.id} masanın dışında")
         h = self.hedef
+        if self.sablon == "goster":
+            if h.goster is None or h.nesne or h.kural or h.kap:
+                raise ValueError("Göster şablonunda yalnız hedef.goster olmalı")
+            return self
+        if not self.nesneler:
+            raise ValueError("En az bir nesne gerekli")
         if (h.nesne is None) == (h.kural is None):
             raise ValueError("Hedef ya bir nesne ya da bir kural olmalı")
         if h.nesne is not None and h.nesne not in {n.id for n in self.nesneler}:

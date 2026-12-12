@@ -77,3 +77,23 @@ def test_polyhaven_aramasi_kelime_bazli_ve_uygunsuz_icerik_eler(monkeypatch):
     monkeypatch.setattr(polyhaven, "_modeller", lambda: sahte)
     assert [x["kaynak_id"] for x in polyhaven.ara("top")] == ["football"]
     assert [x["kaynak_id"] for x in polyhaven.ara("muz")] == ["bananas"]
+
+
+def test_goster_etkinligi_gecerli_ve_tanima_ornekleri(ogretmen, istemci):
+    import math
+
+    Etkinlik.model_validate(ORNEKLER["4-elmayi-goster.json"])
+    bozuk = copy.deepcopy(ORNEKLER["4-elmayi-goster.json"])
+    bozuk["hedef"]["kap"] = "x"
+    with pytest.raises(ValueError):
+        Etkinlik.model_validate(bozuk)
+
+    birim = [1 / math.sqrt(768)] * 768
+    y = ogretmen.post("/api/tanima", json={"ad": "Silgi", "model": "dinov2-small-q8@8b1f705", "gommeler": [birim, birim]})
+    assert y.status_code == 201 and y.json()["sayi"] == 2
+    assert ogretmen.post("/api/tanima", json={"ad": "silgi", "model": "dinov2-small-q8@8b1f705", "gommeler": [[0.5] * 768]}).status_code == 422
+    assert ogretmen.post("/api/tanima", json={"ad": "silgi", "model": "dinov2-small-q8@8b1f705", "gommeler": [[1.0] * 10]}).status_code == 422
+    m = ogretmen.get("/api/manifest").json()
+    assert [t["ad"] for t in m["tanima"]] == ["silgi"] and len(m["tanima"][0]["gommeler"]) == 2
+    assert istemci.post("/api/tanima", json={"ad": "x", "model": "a@b", "gommeler": [birim]}).status_code in (401, 403)
+    assert ogretmen.delete("/api/tanima/silgi").json() == {"silinen": 2}

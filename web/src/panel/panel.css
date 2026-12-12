@@ -55,3 +55,16 @@
   .panel-ust, .panel-govde > *:not(.p-iki-sutun), aside, .p-kart > *:not(.p-sifre-karti) { display: none !important; }
   .p-sifre-karti .p-satir { display: none; }
 }
+.olcum-gunluk { white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin: 0; }
+.tanima-kamera { position: relative; width: min(640px, 100%); aspect-ratio: 4 / 3; background: #0f1a22; border-radius: 12px; overflow: hidden; margin-top: 12px; }
+.tanima-kamera video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.tanima-kamera .kamera-cerceve { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52%; aspect-ratio: 1; border: 4px dashed #fff; border-radius: 18px; }
+.tanima-kamera .kamera-gosterge { position: absolute; left: 10px; top: 10px; background: #c62828; color: #fff; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 13px; }
+.tanima-sonuc { font-size: 18px; }
+.tanima-izgara { display: flex; flex-wrap: wrap; gap: 6px; }
+.tanima-izgara button { border: none; padding: 0; background: none; cursor: pointer; }
+.tanima-izgara img { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; display: block; }
+.p-dugme.pasif { opacity: 0.5; pointer-events: none; }
+.p-liste li.p-satir { margin-top: 0; flex-wrap: nowrap; }
+.p-liste li.p-satir > button:first-child { flex: 1; }
+.p-liste .p-dugme { width: auto; }
