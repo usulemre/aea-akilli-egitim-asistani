@@ -1,0 +1,31 @@
+name: Doğrulama
+description: Lisans, fiyat, API koşulu veya gerçek cihaz davranışının doğrulanması
+title: "[Doğrulama] "
+labels: ["doğrulama"]
+body:
+  - type: textarea
+    id: iddia
+    attributes:
+      label: Doğrulanacak iddia
+      description: Planda ne varsayıldı?
+    validations:
+      required: true
+  - type: input
+    id: kaynak
+    attributes:
+      label: Resmî kaynak bağlantısı
+  - type: dropdown
+    id: tur
+    attributes:
+      label: Tür
+      options:
+        - Lisans
+        - Fiyat / kota
+        - API kullanım koşulu
+        - Gerçek cihaz testi (Quest)
+        - Hukuki (KVKK)
+  - type: textarea
+    id: sonuc
+    attributes:
+      label: Sonuç
+      description: Bulunan bilgi, tarih ve plana etkisi (PLAN.md güncellendi mi?)

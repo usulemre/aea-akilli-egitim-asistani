@@ -1,0 +1,40 @@
+name: Aşama görevi
+description: Yol haritasındaki bir aşamaya ait geliştirme görevi
+title: "[Görev] "
+labels: []
+body:
+  - type: dropdown
+    id: asama
+    attributes:
+      label: Aşama
+      options:
+        - "1 – Temel web prototipi"
+        - "2 – 3D nesne kütüphanesi + hesaplar"
+        - "3 – Yapay zekâ"
+        - "4 – Otomatik fotoğraf toplama"
+        - "5 – Otomatik model geliştirme"
+        - "6 – VR sanal ekran"
+        - "7 – VR eğitim ortamı"
+        - "8 – Ses ve erişilebilirlik"
+    validations:
+      required: true
+  - type: textarea
+    id: kapsam
+    attributes:
+      label: Kapsam
+      description: Bu görevde ne yapılacak?
+    validations:
+      required: true
+  - type: textarea
+    id: kabul
+    attributes:
+      label: Kabul kriterleri
+      description: Ölçülebilir kriterler (fps, doğruluk, süre, adım sayısı…)
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: notlar
+    attributes:
+      label: Notlar / bağlantılar

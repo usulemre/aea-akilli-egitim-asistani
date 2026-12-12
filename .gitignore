@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+dist/
+.vite/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Ortam ve gizli bilgiler
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Veri setleri, modeller ve büyük içerik (depoya girmez; R2'de tutulur)
+data/
+datasets/
+models/
+*.onnx
+*.tflite
+*.safetensors
+*.pt
+*.glb
+*.gltf
+!docs/**

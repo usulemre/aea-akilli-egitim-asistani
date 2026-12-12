@@ -1,0 +1,35 @@
+name: Hata bildirimi
+description: Bir şey beklendiği gibi çalışmıyor
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "⚠️ Çocuklara ait ad, fotoğraf, ses veya kamera görüntüsü EKLEMEYİN."
+  - type: input
+    id: cihaz
+    attributes:
+      label: Cihaz ve tarayıcı
+      placeholder: "ör. Quest 3S / Quest Browser 40, iPad Safari 19, Mac M2 Chrome 157"
+    validations:
+      required: true
+  - type: dropdown
+    id: girdi
+    attributes:
+      label: Girdi yöntemi
+      options: [Fare, Dokunma, Klavye, Tek tuş, Webcam el takibi, VR el takibi, VR kontrolcü]
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Adımlar
+      value: |
+        1. 
+        2. 
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Beklenen ve gerçekleşen
+    validations:
+      required: true

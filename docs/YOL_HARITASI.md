@@ -1,0 +1,130 @@
+# AEA Yol Haritası
+
+Başlangıç: **14 Aralık 2026** · Toplam: ~21 hafta · Her aşama sonunda demo ve onay; bir sonraki aşama ancak onaydan sonra başlar.
+İşaretler: ⚠ = resmî kaynakta doğrulanacak · 🥽 = Quest 3S'te gerçek cihaz testi şart.
+Ayrıntılı gerekçeler: [PLAN.md](PLAN.md)
+
+| Aşama | Süre | Başlangıç | Bitiş |
+|---|---|---|---|
+| 1 – Temel web prototipi | 2 hafta | 14.12.2026 | 28.12.2026 |
+| 2 – 3D nesne kütüphanesi + hesaplar | 3 hafta | 29.12.2026 | 18.01.2027 |
+| 3 – Yapay zekâ | 3 hafta | 19.01.2027 | 08.02.2027 |
+| 4 – Otomatik fotoğraf toplama | 2 hafta | 09.02.2027 | 22.02.2027 |
+| 5 – Otomatik model geliştirme | 3 hafta | 23.02.2027 | 15.03.2027 |
+| 6 – VR sanal ekran | 3 hafta + cihaz | 16.03.2027 | 05.04.2027 |
+| 7 – VR eğitim ortamı | 3 hafta | 06.04.2027 | 26.04.2027 |
+| 8 – Ses ve erişilebilirlik | 2 hafta | 27.04.2027 | 10.05.2027 |
+
+---
+
+## Aşama 1 – Temel web prototipi
+**Kapsam**
+- Vite + React + react-three-fiber + Rapier ile 3D sahne
+- 8–10 Kenney/Quaternius (CC0) nesnesi: elma, muz, top, sepet, kutu, kalem, üçgen, kare, daire
+- Girdi soyutlaması: fare, dokunma, klavye (`işaret / tut / bırak` olayları)
+- 3 etkinlik: "Bul", "Topu sepete koy", "Kırmızıları kutuya koy"
+- Etkinlik JSON şeması v0
+- Temel ses: 10 kayıtlı cümle + Web Speech API yedeği, "Tekrar dinle" düğmesi
+
+**Başarı kriterleri**
+- [ ] Mac M2'de Chrome/Safari ≥60 fps; tablette ≥30 fps
+- [ ] 3 etkinlik yalnız klavyeyle de tamamlanabiliyor
+- [ ] İlk yükleme <10 MB
+- [ ] Bir özel eğitim öğretmeniyle deneme: "anlaşılır" geri bildirimi
+
+## Aşama 2 – 3D nesne kütüphanesi + hesaplar
+**Kapsam**
+- FastAPI + PostgreSQL (yerel); roller (öğrenci/öğretmen/yönetici), öğrenci için sınıf kodu + resimli şifre
+- Katalog şeması ve lisans kanıt kaydı
+- Kenney/Quaternius yerel indeksi; Poly Haven, Poly Pizza, Sketchfab araması
+- İçe aktarma hattı: glTF-Validator → gltf-transform → önizleme → yönetici onayı
+- Manifest + Service Worker önbelleği + indirme ilerleme ekranı
+- Öğretmen paneli v1 (nesne, etkinlik); ilerleme kaydı (IndexedDB → senkron)
+
+**Başarı kriterleri**
+- [ ] "elma" ara → ekle → başka cihazda görünüyor
+- [ ] ND/NC/belirsiz lisanslı model reddediliyor
+- [ ] Optimize GLB ≤1 MB
+- [ ] Çevrimdışı ikinci açılış çalışıyor
+- [ ] Yetkisiz rol erişim testleri reddediliyor
+- [ ] Yayına çıkış (R2, alan adı, VPS) **ayrı onayla**
+
+## Aşama 3 – Yapay zekâ
+**Kapsam**
+- K0: MediaPipe nesne algılama (COCO)
+- K1: renk (HSV) ve şekil (OpenCV.js, ihtiyaç anında yüklenir)
+- K2: DINOv2-small ile prototip tabanlı yeni nesne tanıma (eğitimsiz)
+- "Kameraya göster" etkinliği; öğretmen "fotoğraf çek → tanı" akışı
+- Benchmark sayfası (fps, gecikme, bellek, model boyutu)
+
+**Başarı kriterleri**
+- [ ] 10 sınıflık gerçek test setinde K0 ≥%85, K2 (20 foto) ≥%80; 1/5/20 foto eğrisi raporlandı
+- [ ] İyi ışıkta renk doğruluğu ≥%90
+- [ ] M2 ≥20 fps, orta Android ≥8 fps
+- [ ] Ağ izlemesinde sunucuya kamera karesi gitmediği doğrulandı
+
+## Aşama 4 – Otomatik fotoğraf toplama
+**Kapsam**
+- Openverse, Wikimedia Commons, Open Images bağlayıcıları
+- Lisans izin listesi + kanıt kaydı
+- pHash kopya, bulanıklık, CLIP alaka, yüz filtresi
+- OWLv2 otomatik kutulama; öğretmen onay ızgarası
+- PostgreSQL iş kuyruğu + Mac M2 işçisi
+
+**Başarı kriterleri**
+- [ ] 5 nesnede uçtan uca çalışıyor
+- [ ] Elle denetlenen 200 fotoğrafta lisans hatası 0
+- [ ] Alaka filtresi sonrası yanlış nesne <%10
+- [ ] Kopyaların ≥%95'i ayıklanıyor
+
+## Aşama 5 – Otomatik model geliştirme
+**Kapsam**
+- "Biliniyor mu?" kontrolü → K2/K3 karar ağacı
+- Eğitim/test ayrımı, metrik ekranı (doğruluk, karışıklık matrisi)
+- Model sürümleme, Ed25519 imzalı manifest, geri alma, yönetici onayı
+- K3 detektör adaylarının M2 karşılaştırması (SSDLite / RT-DETR-r18 / MediaPipe Model Maker)
+
+**Başarı kriterleri**
+- [ ] "mor kalem" senaryosu öğretmen için ≤3 adım
+- [ ] Bilinen nesnede eğitim tetiklenmiyor
+- [ ] Geri alma <1 dk
+- [ ] M2'de K3 ince ayarı ≤6 saat, tepe RAM ≤12 GB
+
+## Aşama 6 – VR sanal ekran
+**Kapsam**
+- IWSDK ve R3F/@react-three/xr 2 günlük karşılaştırma
+- 1A: Quest Browser penceresi için VR teması (büyük hedefler, hover'sız etkileşim)
+- 1B: @react-three/uikit ile WebXR içi AEA ekranı (taşıma, ölçekleme, düz/kavisli, dokunma, simge sürükle-bırak, sayfalar)
+- 1C: HTML-in-Canvas özellik testi
+
+**Başarı kriterleri** 🥽
+- [ ] Quest 3S'te 72 fps
+- [ ] Parmakla basma isabeti ≥%95 (≥64 mm hedef)
+- [ ] Ekran taşıma ve ölçekleme 5/5
+- [ ] Simge sürükle-bırak çalışıyor
+- [ ] 1A'da çimdikle tıklama doğrulandı
+- [ ] 10 dk kullanımda rahatsızlık bildirimi yok
+
+## Aşama 7 – VR eğitim ortamı
+**Kapsam**
+- Sanal sınıf (masa, raf, sepet, kutu, delikli kutu, oyuncaklar, hayvanlar)
+- El ile tutma/bırakma, mıknatıslı hedef, fizik, üst üste koyma
+- Mod 1B ↔ Mod 2 geçişi; aynı etkinlik JSON'unun VR oluşturucusu
+
+**Başarı kriterleri** 🥽
+- [ ] "Topu sepete koy": 10 yaş üstü 3 çocuğun en az 2'si ilk denemede başarılı (gözetimli)
+- [ ] İstemeden düşürme <%10
+- [ ] Mod geçişi <1 sn; 72 fps
+
+## Aşama 8 – Ses ve erişilebilirlik
+**Kapsam**
+- Türkçe TTS adaylarının lisans ve dinleme testi
+- Tüm yönerge setinin üretimi/kaydı (hal ekli nesne kayıtları); öğretmen ses kaydı
+- Tek tuş (switch) tarama, zorluk profilleri
+- Kodsuz etkinlik oluşturucu v2 (tüm şablonlar); WCAG 2.2 AA (paneller)
+
+**Başarı kriterleri**
+- [ ] Her etkinlik yalnız sesle anlaşılabiliyor
+- [ ] Tek tuşla tüm etkinlikler tamamlanabiliyor
+- [ ] axe taraması hatasız
+- [ ] Öğretmen yeni etkinliği kod yazmadan ≤5 dk'da oluşturuyor
