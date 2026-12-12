@@ -1,6 +1,7 @@
 """Nesne kataloğu: arama (katalog + dış kaynaklar), içe aktarma işi, yönetici onayı, manifest, emeği geçenler."""
 
 import hashlib
+import json
 from typing import Annotated, Literal
 
 import httpx
@@ -14,6 +15,7 @@ from ..db import baglanti, denetle
 from ..kaynaklar import polyhaven
 from ..sozluk import terimler
 from .model import manifest_tanima
+from .ses import manifest_sesleri
 
 r = APIRouter(prefix="/api", tags=["katalog"])
 Ogretmen = Annotated[g.Kimlik, Depends(g.ogretmen_gerekli)]
@@ -147,8 +149,11 @@ def manifest(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
         ns = b.execute(_NESNE_SQL + " WHERE n.durum = 'onayli' ORDER BY n.id").fetchall()
         es = b.execute("SELECT id, veri, guncelleme FROM etkinlikler WHERE durum = 'yayinda' ORDER BY id").fetchall()
         tanima = manifest_tanima(b)
+        sesler = manifest_sesleri(b, k)
+    ses_ozeti = hashlib.sha256(json.dumps(sesler, sort_keys=True).encode()).hexdigest()[:8] if sesler else ""
     return {
-        "surum": max([str(e["guncelleme"]) for e in es] + [str(n["olusturma"]) for n in ns] + [""]) + (f"/k2:{hashlib.sha256(tanima['imza'].encode()).hexdigest()[:8]}" if tanima else ""),
+        "surum": max([str(e["guncelleme"]) for e in es] + [str(n["olusturma"]) for n in ns] + [""]) + (f"/k2:{hashlib.sha256(tanima['imza'].encode()).hexdigest()[:8]}" if tanima else "")
+        + (f"/ses:{ses_ozeti}" if ses_ozeti else ""),
         "nesneler": [
             {"id": n["id"], "ad": n["ad_tr"], "kategori": n["kategori"], "ozellikler": n.get("ozellikler"),
              "url": _url(n["glb_yolu"]), "sha256": n["sha256"], "boyut": n["boyut_bayt"]}
@@ -156,6 +161,7 @@ def manifest(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
         ],
         "etkinlikler": [e["veri"] for e in es],
         "tanima": tanima,
+        "sesler": sesler,
     }
 
 

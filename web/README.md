@@ -56,6 +56,6 @@ Etkinlik ekranındaki ✋ düğmesi ön kamerayı açar (görüntü cihazdan ç�
 - Başparmak ile işaret parmağını birleştir: nesneyi al (Bul oyununda: seç). Elini aç: bırak (altında vurgulanan kaba düşer).
 - Halka, parmaklar yaklaştıkça dolar; düğmelerin (Tekrar dinle, Tekrar oyna) üstünde çimdik = tıklama.
 - Çimdik yapamayan çocuklar için bekleyerek seçim: `localStorage['aea.elAyari'] = '{"bekleyerek":true}'` (öğretmen paneli ayarı sonraki adımda). Halka 1,3 sn'de dolar.
-- Hareket mantığı testleri: `npm run test:el`.
+- Hareket mantığı testleri: `npm run test:birim`.
 
 İpucu: Yüz ve el iyi aydınlansın, el kameradan 40–80 cm uzakta olsun. Kameranın ortadaki %70'lik alanı tüm ekrana yayılır; kolu çok açmak gerekmez.

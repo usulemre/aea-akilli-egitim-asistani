@@ -101,7 +101,7 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - Masaüstü 3D sınıf (Aşama 7'nin cihazsız kısmı): raf, delikli şekil kutusu, üst üste koyma
 
 **Başarı kriterleri**
-- [x] Hareket mantığı birim testleri (6/6, `npm run test:el`)
+- [x] Hareket mantığı birim testleri (6/6, `npm run test:birim`)
 - [x] Sahne + el modeli M2'de ≥30 fps — el görünmezken 60 fps / 11,4 ms; gerçek elle oynarken 51 fps / 18 ms
 - [x] "Topu sepete koy" ve "Kırmızıları kutuya koy" yalnız el olaylarıyla tamamlanıyor (çimdik ve bekleyerek)
 - [ ] Gerçek elle 20 denemede tut-bırak isabeti ≥%90, istemeden bırakma <%10 (kullanıcı ölçecek)

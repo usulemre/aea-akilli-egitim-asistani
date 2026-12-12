@@ -1,7 +1,7 @@
 // Kamera eli hareket yorumu: sentetik el noktalarıyla (kamera gerekmez). Çalıştırma: npm run test:el
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ElYorumlayici, VARSAYILAN_AYAR } from '../.test/elYorum.js';
+import { ElYorumlayici, VARSAYILAN_AYAR } from '../.test/yz/elYorum.js';
 
 /** Sentetik el: bilek (0) → orta parmak kökü (9) arası 0,2 (avuç boyu); oran = başparmak-işaret ucu mesafesi / avuç. */
 function el(cx, cy, oran) {

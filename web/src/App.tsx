@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ETKINLIKLER } from './etkinlik/yukle';
 import type { Etkinlik } from './etkinlik/sema';
-import { kayitlariYukle, konus, sesiEtkinlestir, turkceSesVarMi } from './ses/ses';
+import { kayitlariYukle, konus, ogretmenSesleriniAyarla, sesiEtkinlestir, turkceSesVarMi } from './ses/ses';
 import { beniAl, cikisYap, type Ben } from './api/istemci';
 import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla, tanimaAyarla } from './api/icerik';
 import { ogrenciOturumuAyarla } from './ilerleme/kayit';
@@ -63,6 +63,7 @@ function CocukUygulamasi() {
     if (!b) {
       setEtkinlikler(ETKINLIKLER);
       modelleriAyarla([]);
+      ogretmenSesleriniAyarla({});
       setCevrimdisi(false);
       return;
     }
@@ -72,6 +73,7 @@ function CocukUygulamasi() {
     const es = manifestEtkinlikleri(s.manifest);
     setEtkinlikler(es.length ? es : ETKINLIKLER);
     modelleriAyarla(s.manifest.nesneler);
+    ogretmenSesleriniAyarla(s.manifest.sesler ?? {});
     await tanimaAyarla(s.manifest.tanima); // imza + SHA-256 doğrulanır; bozuksa K2 kapalı kalır
     if (s.manifest.nesneler.length) {
       await modelleriHazirla(s.manifest.nesneler, setHazirlik);

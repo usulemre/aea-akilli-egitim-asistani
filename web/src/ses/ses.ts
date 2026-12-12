@@ -5,6 +5,8 @@
  */
 
 const kayitlar: Record<string, string> = {};
+/** Öğrencinin öğretmeninin kendi sesiyle kaydettiği cümleler (manifestten; hazır kayıtların önüne geçer). */
+const ogretmenSesleri: Record<string, string> = {};
 let calan: HTMLAudioElement | null = null;
 let turkceSes: SpeechSynthesisVoice | null = null;
 let konusmaHizi = 0.9;
@@ -20,6 +22,33 @@ function sesSec() {
 if (speechVar) {
   sesSec();
   window.speechSynthesis.addEventListener?.('voiceschanged', sesSec);
+}
+
+const sadelestir = (m: string) => m.replace(/\s+/g, ' ').trim();
+
+/** Metni cümlelere ayırır: kayıtlar cümle cümle yapılır, uzun mesaj kayıtlı cümlelerden kurulabilir. */
+export function cumlelereAyir(metin: string): string[] {
+  return sadelestir(metin)
+    .split(/(?<=[.!?…])\s+/)
+    .filter(Boolean);
+}
+
+function kayitBul(metin: string): string | undefined {
+  const m = sadelestir(metin);
+  return ogretmenSesleri[m] ?? kayitlar[m];
+}
+
+export function kayitVarMi(metin: string): boolean {
+  return kayitBul(metin) !== undefined;
+}
+
+/** Manifestteki öğretmen seslerini kurar ve çevrimdışı için önceden indirir (Service Worker önbelleğe alır). */
+export function ogretmenSesleriniAyarla(sesler: Record<string, { url: string }>) {
+  for (const k of Object.keys(ogretmenSesleri)) delete ogretmenSesleri[k];
+  for (const [metin, s] of Object.entries(sesler)) {
+    ogretmenSesleri[sadelestir(metin)] = s.url;
+    void fetch(s.url).catch(() => undefined);
+  }
 }
 
 export async function kayitlariYukle(): Promise<void> {
@@ -41,7 +70,7 @@ export function konusmaHiziAyarla(hiz: number) {
 
 /** Türkçe konuşan bir kaynak (kayıt veya sistem sesi) var mı? */
 export function turkceSesVarMi(): boolean {
-  return turkceSes !== null || Object.keys(kayitlar).length > 0;
+  return turkceSes !== null || Object.keys(kayitlar).length > 0 || Object.keys(ogretmenSesleri).length > 0;
 }
 
 export function sustur() {
@@ -63,15 +92,30 @@ function sentezle(metin: string) {
   window.setTimeout(() => window.speechSynthesis.speak(s), 60);
 }
 
+/**
+ * Önce kayıt: metnin tamamı ya da (hepsi kayıtlıysa) cümleleri sırayla çalınır. Kayıt sesi ile sentez
+ * karışmasın diye cümlelerden biri eksikse metnin tamamı sentezle okunur.
+ */
 export function konus(metin: string) {
   sustur();
-  const kayit = kayitlar[metin];
-  if (kayit) {
-    calan = new Audio(kayit);
-    calan.play().catch(() => sentezle(metin));
-    return;
-  }
-  sentezle(metin);
+  const tam = kayitBul(metin);
+  const parcalar = cumlelereAyir(metin).map(kayitBul);
+  const liste = tam ? [tam] : parcalar.length > 0 && parcalar.every(Boolean) ? (parcalar as string[]) : null;
+  if (liste) cal(liste, 0, metin);
+  else sentezle(metin);
+}
+
+function cal(liste: string[], i: number, metin: string) {
+  const a = new Audio(liste[i]);
+  // Öğretmenin ayarladığı konuşma hızı kayıtlara da uygulanır (perde korunur).
+  a.playbackRate = Math.min(1.3, Math.max(0.7, konusmaHizi / 0.95));
+  calan = a;
+  a.onended = () => {
+    if (calan === a && i + 1 < liste.length) cal(liste, i + 1, metin);
+  };
+  a.play().catch(() => {
+    if (calan === a) sentezle(metin);
+  });
 }
 
 // ---------------------------------------------------------------------------

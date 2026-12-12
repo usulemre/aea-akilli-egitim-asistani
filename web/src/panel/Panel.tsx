@@ -1,7 +1,9 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiHatasi, beniAl, cikisYap, type Ben } from '../api/istemci';
 import { RENK_ADI, RENKLER } from '../etkinlik/sema';
 import './panel.css';
+import { Hata, useIstek } from './ortak';
+import { Sesler } from './Sesler';
 import { OgrenciAyarlari } from './OgrenciAyarlari';
 import type { Profil } from '../arayuz/profil';
 
@@ -16,7 +18,7 @@ const Modeller = lazy(() => import('./Modeller').then((m) => ({ default: m.Model
  * Sınıf/öğrenci yönetimi, ilerleme, nesne arama ve ekleme, onay kuyruğu, etkinlik yayını.
  */
 
-type Sekme = 'siniflar' | 'nesneler' | 'ogret' | 'fotograflar' | 'tanima' | 'onay' | 'modeller' | 'etkinlikler';
+type Sekme = 'siniflar' | 'nesneler' | 'ogret' | 'fotograflar' | 'tanima' | 'onay' | 'modeller' | 'etkinlikler' | 'sesler';
 
 export function Panel() {
   const [ben, setBen] = useState<Ben | null | undefined>(undefined);
@@ -43,6 +45,7 @@ export function Panel() {
           {ben.tur === 'yonetici' && <SekmeDugme ad="onay" sekme={sekme} sec={setSekme}>Onay kuyruğu</SekmeDugme>}
           {ben.tur === 'yonetici' && <SekmeDugme ad="modeller" sekme={sekme} sec={setSekme}>Modeller</SekmeDugme>}
           <SekmeDugme ad="etkinlikler" sekme={sekme} sec={setSekme}>Etkinlikler</SekmeDugme>
+          <SekmeDugme ad="sesler" sekme={sekme} sec={setSekme}>Sesler</SekmeDugme>
         </nav>
         <span className="panel-kim">
           {ben.ad} ({ben.tur === 'yonetici' ? 'yönetici' : 'öğretmen'})
@@ -90,6 +93,7 @@ export function Panel() {
           </Suspense>
         )}
         {sekme === 'etkinlikler' && <Etkinlikler />}
+        {sekme === 'sesler' && <Sesler />}
       </main>
     </div>
   );
@@ -101,27 +105,6 @@ function SekmeDugme({ ad, sekme, sec, children }: { ad: Sekme; sekme: Sekme; sec
       {children}
     </button>
   );
-}
-
-function useIstek<T>(yol: string | null) {
-  const [veri, setVeri] = useState<T | null>(null);
-  const [hata, setHata] = useState<string | null>(null);
-  const yenile = useCallback(() => {
-    if (!yol) return;
-    api<T>(yol).then(
-      (v) => {
-        setVeri(v);
-        setHata(null);
-      },
-      (e) => setHata(e instanceof ApiHatasi ? e.message : String(e)),
-    );
-  }, [yol]);
-  useEffect(yenile, [yenile]);
-  return { veri, hata, yenile };
-}
-
-function Hata({ mesaj }: { mesaj: string | null }) {
-  return mesaj ? <p className="p-hata" role="alert">{mesaj}</p> : null;
 }
 
 // ---------------------------------------------------------------------------

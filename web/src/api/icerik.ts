@@ -44,6 +44,8 @@ export interface Manifest {
   nesneler: KatalogNesnesi[];
   etkinlikler: unknown[];
   tanima?: TanimaKaydi | null;
+  /** Öğrencinin öğretmeninin ses kayıtları: { cümle: { url, sha256 } }. */
+  sesler?: Record<string, { url: string; sha256: string }>;
 }
 
 const ANAHTAR = 'aea.manifest';
