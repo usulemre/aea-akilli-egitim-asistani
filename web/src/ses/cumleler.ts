@@ -22,7 +22,7 @@ export const GENEL_CUMLELER = [
   'Evet!',
 ];
 
-const GOSTER_CUMLELERI = ['Çerçevenin içine tut.', 'Göremedim.', 'Nesneyi yakından, aydınlıkta çekelim.'];
+const GOSTER_CUMLELERI = ['Çerçevenin içine tut.', 'Göremedim.', 'Nesneyi yakından, aydınlıkta çekelim.', 'Biraz uzaklaştır, hepsi görünsün.', 'Biraz yaklaştır.'];
 
 export function etkinlikCumleleri(e: Etkinlik): string[] {
   const metinler = [

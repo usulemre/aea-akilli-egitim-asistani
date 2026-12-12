@@ -1,14 +1,123 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { algila, k0Hazirla } from '../yz/k0';
 import { gomme, k2Hazirla, siniflandir, type Prototip } from '../yz/k2';
 import { cocoSinifi } from '../yz/coco';
 import { baskinRenk } from '../yz/renk';
 import { sekilBul } from '../yz/sekil';
+import { kameraAc, kameraHataMetni, kameraKapat } from '../yz/kamera';
+import { RENK_ADI, RENKLER, type Renk } from '../etkinlik/sema';
+import '../panel/panel.css';
 
 /** Şekil klasörleri (K1 şekil ölçümü): set/ucgen/…, set/kare/…, set/daire/… */
 const SEKIL_KLASOR: Record<string, 'ucgen' | 'kare' | 'daire'> = { ucgen: 'ucgen', üçgen: 'ucgen', kare: 'kare', daire: 'daire' };
-import { RENK_ADI, RENKLER, type Renk } from '../etkinlik/sema';
-import '../panel/panel.css';
+/** Kamerayla çekerken hazır etiketler (serbest etiket de yazılabilir). */
+const HAZIR_ETIKETLER = ['ucgen', 'kare', 'daire', ...RENKLER, 'elma', 'muz', 'top', 'bardak', 'kitap', 'kalem'];
+const ETIKET_ADI = (e: string) => (e === 'ucgen' ? 'üçgen' : (RENK_ADI as Record<string, string>)[e] ?? e);
+
+/**
+ * Ölçüm setini kamerayla çekip etiketlemek (klasör hazırlamadan). Kareler yalnız bu sekmede tutulur;
+ * şekil ve renk etiketlerinde her çekimden sonra K1'in o karede ne gördüğü hemen yazılır.
+ */
+function KameraylaCek({ ekle, yaz }: { ekle: (o: Ornek) => void; yaz: (s: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const akis = useRef<MediaStream | null>(null);
+  const [acik, setAcik] = useState(false);
+  const [etiket, setEtiket] = useState('ucgen');
+  const [serbest, setSerbest] = useState('');
+  const [sayilar, setSayilar] = useState<Record<string, number>>({});
+  const [hata, setHata] = useState<string | null>(null);
+
+  const ac = async () => {
+    setHata(null);
+    try {
+      akis.current = await kameraAc(video.current!);
+      setAcik(true);
+    } catch (e) {
+      setHata(kameraHataMetni(e));
+    }
+  };
+  const kapat = () => {
+    kameraKapat(akis.current, video.current);
+    akis.current = null;
+    setAcik(false);
+  };
+  const cek = async () => {
+    const v = video.current;
+    const s = ad((serbest.trim() || etiket).trim());
+    if (!v || !s) return;
+    const goruntu = await createImageBitmap(v);
+    const no = (sayilar[s] ?? 0) + 1;
+    setSayilar({ ...sayilar, [s]: no });
+    ekle({ sinif: s, ad: `kamera/${s}/${no}`, goruntu });
+    // Anlık geri bildirim: Göster ekranıyla aynı kırpma (ortadaki %80, 160 px).
+    if (SEKIL_KLASOR[s] || (RENKLER as readonly string[]).includes(s)) {
+      const c = document.createElement('canvas');
+      const G = goruntu.width, Y = goruntu.height, olcek = 160 / Math.max(G, Y) / 0.8;
+      c.width = Math.round(G * 0.8 * olcek);
+      c.height = Math.round(Y * 0.8 * olcek);
+      const ctx = c.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(goruntu, G * 0.1, Y * 0.1, G * 0.8, Y * 0.8, 0, 0, c.width, c.height);
+      const veri = ctx.getImageData(0, 0, c.width, c.height);
+      if (SEKIL_KLASOR[s]) {
+        const r = sekilBul(veri);
+        yaz(`${ETIKET_ADI(s)} #${no}: gördüğü → ${r.sekil ? ETIKET_ADI(r.sekil) : `karar yok (${r.neden})`} · y${r.yuvarlaklik.toFixed(2)} d${r.doluluk.toFixed(2)}`);
+      } else {
+        const r = baskinRenk(veri);
+        yaz(`${ETIKET_ADI(s)} #${no}: gördüğü → ${r.renk ? RENK_ADI[r.renk] : 'belirsiz'} (pay ${r.pay.toFixed(2)})`);
+      }
+    } else {
+      yaz(`${s} #${no} eklendi.`);
+    }
+  };
+
+  return (
+    <section className="p-kart">
+      <h2>Kamerayla çek ve etiketle</h2>
+      <p className="p-not">
+        Klasör hazırlamadan ölçüm seti: etiketi seçin, nesneyi gösterip “Çek”e basın. Her etikette 10–20 çekim, farklı ışık ve arka planla.
+        Fotoğraflar bu sekmede kalır, hiçbir yere gönderilmez; sayfa kapanınca silinir.
+      </p>
+      <div className="olcum-kamera">
+        <video ref={video} muted playsInline aria-label="Kamera görüntüsü" hidden={!acik} />
+        {acik && <span className="kamera-gostergesi">● Kamera açık</span>}
+      </div>
+      {hata && <p className="p-hata" role="alert">{hata}</p>}
+      <div className="p-satir">
+        <label>
+          Etiket
+          <select value={etiket} onChange={(e) => setEtiket(e.target.value)}>
+            {HAZIR_ETIKETLER.map((e) => (
+              <option key={e} value={e}>
+                {ETIKET_ADI(e)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          ya da başka nesne
+          <input value={serbest} maxLength={30} placeholder="ör. silgi" onChange={(e) => setSerbest(e.target.value)} />
+        </label>
+        {acik ? (
+          <>
+            <button className="p-dugme" onClick={() => void cek()}>
+              📸 Çek
+            </button>
+            <button className="p-dugme ikincil" onClick={kapat}>
+              Kamerayı kapat
+            </button>
+          </>
+        ) : (
+          <button className="p-dugme ikincil" onClick={() => void ac()}>
+            Kamerayı aç
+          </button>
+        )}
+      </div>
+      {Object.keys(sayilar).length > 0 && (
+        <p className="p-not">Çekilen: {Object.entries(sayilar).map(([k, n]) => `${ETIKET_ADI(k)} ${n}`).join(' · ')}</p>
+      )}
+    </section>
+  );
+}
 
 /**
  * Ölçüm sayfası (#/olcum): modellerin bu cihazdaki hızı ve etiketli fotoğraf setindeki doğruluğu.
@@ -281,6 +390,7 @@ export function Olcum() {
             </a>
           </div>
         </section>
+        <KameraylaCek ekle={(o) => setOrnekler((l) => [...l, o])} yaz={yaz} />
         <section className="p-kart">
           <pre className="olcum-gunluk" aria-live="polite">{gunluk.join('\n') || 'Henüz ölçüm yok.'}</pre>
         </section>

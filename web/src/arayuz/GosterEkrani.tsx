@@ -69,6 +69,13 @@ export function GosterEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
       efekt('tamam');
       bildir(etkinlik.geri_bildirim.dogru, 'dogru');
       window.setTimeout(() => setKartAcik(true), 1200);
+    } else if (s.tur === 'konum') {
+      // Konum ipucu yanlış sayılmaz; aynı seyreklikte söylenir.
+      if (Date.now() - z.sonYanlisSesi > 6000) {
+        z.sonYanlisSesi = Date.now();
+        z.sonEtkilesim = Date.now();
+        bildir(s.ipucu === 'uzaklastir' ? 'Biraz uzaklaştır, hepsi görünsün.' : 'Biraz yaklaştır.', 'ipucu');
+      }
     } else if (s.tur !== 'yok' && Date.now() - z.sonYanlisSesi > 6000) {
       // Yanlış geri bildirimi seyrek ve nazik: aynı uyarı arka arkaya tekrarlanmaz.
       z.yanlis++;
@@ -90,7 +97,7 @@ export function GosterEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
         if (v && v.readyState >= 2) {
           try {
             const s = await tanici.kare(v);
-            if (import.meta.env.DEV) setHataAyikla(`${s.tur} ${'yontem' in s ? s.yontem : 'gorulen' in s ? s.gorulen : 'renk' in s ? s.renk : ''} · ${(performance.now() - t).toFixed(0)} ms`);
+            if (import.meta.env.DEV) setHataAyikla(`${s.tur} ${'yontem' in s ? s.yontem : 'gorulen' in s ? s.gorulen : 'renk' in s ? s.renk : 'ipucu' in s ? s.ipucu : ''} · ${(performance.now() - t).toFixed(0)} ms`);
             const k = karar.ekle(s);
             if (k && !dur) sonucuIsle(k);
             if (k?.tur === 'dogru') return;

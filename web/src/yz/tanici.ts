@@ -26,6 +26,8 @@ export type KareSonucu =
   | { tur: 'dogru'; yontem: string }
   | { tur: 'yanlis_nesne'; gorulen: string }
   | { tur: 'yanlis_renk'; renk: Renk }
+  /** Parça görünüyor ama karar için konumu uygun değil (kenara taşıyor ya da çok küçük). Yanlış sayılmaz. */
+  | { tur: 'konum'; ipucu: 'uzaklastir' | 'yaklastir' }
   | { tur: 'yok' };
 
 export type Kaynak = HTMLVideoElement | ImageBitmap | HTMLCanvasElement;
@@ -88,6 +90,8 @@ export class Tanici {
       const s = sekilBul(veri);
       if (s.sekil === this.sekil && s.renk) return { tur: 'yanlis_renk', renk: s.renk };
     }
+    if (r.neden === 'kenarda') return { tur: 'konum', ipucu: 'uzaklastir' };
+    if (r.neden === 'kucuk' && r.alanOrani > 0.004) return { tur: 'konum', ipucu: 'yaklastir' };
     return { tur: 'yok' };
   }
 
@@ -142,7 +146,8 @@ export class Kararlilik {
     private readonly yanlisIcin = 4,
   ) {}
   ekle(s: KareSonucu): KareSonucu | null {
-    const anahtar = s.tur === 'yanlis_nesne' ? `n:${s.gorulen}` : s.tur === 'yanlis_renk' ? `r:${s.renk}` : s.tur;
+    const anahtar =
+      s.tur === 'yanlis_nesne' ? `n:${s.gorulen}` : s.tur === 'yanlis_renk' ? `r:${s.renk}` : s.tur === 'konum' ? `k:${s.ipucu}` : s.tur;
     if (anahtar === this.son) this.sayi++;
     else [this.son, this.sayi] = [anahtar, 1];
     if (s.tur === 'yok') return null;
