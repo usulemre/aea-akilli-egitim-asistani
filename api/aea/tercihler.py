@@ -23,6 +23,8 @@ class Tercihler(BaseModel):
     zorluk: Literal["destekli", "standart", "bagimsiz"] = "standart"
     ses_hizi: float = Field(0.95, ge=0.6, le=1.3)
     el: ElTercihi = Field(default_factory=ElTercihi)
+    # Yönergeyi söyleyen rehber karakter; bazı çocukları dağıtabilir/ürkütebilir: öğretmen kapatabilir.
+    rehber: bool = True
 
 
 def tercihleri_coz(ham: dict | None) -> dict:

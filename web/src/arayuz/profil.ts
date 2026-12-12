@@ -12,6 +12,8 @@ export interface Profil {
   zorluk: 'destekli' | 'standart' | 'bagimsiz';
   ses_hizi: number;
   el: { taraf: 'herhangi' | 'sag' | 'sol'; bekleyerek: boolean };
+  /** Yönergeyi söyleyen rehber karakter görünsün mü. */
+  rehber: boolean;
 }
 
 export const VARSAYILAN_PROFIL: Profil = {
@@ -20,6 +22,7 @@ export const VARSAYILAN_PROFIL: Profil = {
   zorluk: 'standart',
   ses_hizi: 0.95,
   el: { taraf: 'herhangi', bekleyerek: false },
+  rehber: true,
 };
 
 const ANAHTAR = 'aea.profil';

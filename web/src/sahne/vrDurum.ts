@@ -5,6 +5,11 @@
 import { useSyncExternalStore } from 'react';
 import type { Vector3 } from 'three';
 
+/** VR'da sahne birimi / metre (masa 1,2 m ≈ 8,4 birim). Dünya değil XROrigin ölçeklenir. */
+export const VR_OLCEK = 7;
+/** VR'da masa yüksekliği (m): masa üstü y=0, zemin -MASA_YUKSEKLIGI × VR_OLCEK. */
+export const MASA_YUKSEKLIGI = 0.62;
+
 let acik = false;
 const dinleyiciler = new Set<() => void>();
 

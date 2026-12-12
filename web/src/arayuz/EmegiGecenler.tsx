@@ -56,6 +56,14 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </table>
       )}
       <p className="kucuk">3D model araması Powered by Poly Haven.</p>
+      <h2>Rehber karakter</h2>
+      <p>
+        Yönergeyi söyleyen karakter Kenney Mini Characters paketinden: Kenney (
+        <a href="https://www.kenney.nl" target="_blank" rel="noreferrer noopener">
+          kenney.nl
+        </a>
+        ), CC0.
+      </p>
       <h2>VR odası</h2>
       <p>
         VR odasındaki mobilyalar KayKit: Furniture Bits paketinden: Kay Lousberg (

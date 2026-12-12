@@ -136,6 +136,12 @@ export default defineConfig({
             options: { cacheName: 'aea-yz', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [200] } },
           },
           {
+            // Rehber karakter (masaüstünde de görünür): ilk etkinlikte iner, sonra çevrimdışı da açılır.
+            urlPattern: ({ url }) => url.pathname.startsWith('/karakter/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'aea-karakter', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             // VR parçası ve yazı tipleri: adları sabit/özetli, ilk VR açılışından sonra çevrimdışı da açılır.
             urlPattern: ({ url }) => /^\/assets\/vr-.*\.js$/.test(url.pathname) || url.pathname.startsWith('/yazitipi/') || url.pathname.startsWith('/xr-kumanda/') || url.pathname.startsWith('/oda/'),
             handler: 'CacheFirst',

@@ -18,12 +18,12 @@ import { useDurum, type Oyun } from '../oyun/oyun';
 import { useFrame } from '@react-three/fiber';
 import { Matrix4, Vector3, type Group, type Object3D } from 'three';
 import { createXRStore, DefaultXRController, DefaultXRHand, useXR, useXRInputSourceStateContext, XR, XROrigin, XRSpace } from '@react-three/xr';
-import { useVrAcik, vrAyarla, xrElNoktasi } from './vrDurum';
+import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, vrAyarla, xrElNoktasi } from './vrDurum';
 
 /** Sahne birimi / metre. */
-export const VR_OLCEK = 7;
+export { VR_OLCEK };
 /** Oturan çocuk için masa üstü yüksekliği (m). */
-const MASA_YUKSEKLIGI = 0.62;
+
 /** Masanın ön kenarı (birim) ve çocuğun kenardan uzaklığı (m). */
 const MASA_ON_KENAR = 2.6;
 const OTURMA_UZAKLIGI = 0.32;

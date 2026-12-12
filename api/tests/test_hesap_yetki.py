@@ -93,9 +93,17 @@ def test_ogrenci_tercih_profili(istemci, ogretmen, ogretmen2):
     s, o = _sinif_ve_ogrenci(ogretmen, "Laleler", "Ece")
     yol = f"/api/siniflar/{s['id']}/ogrenciler/{o['id']}/tercihler"
     # Varsayılan profil eksiksiz döner.
-    assert ogretmen.get(f"/api/siniflar/{s['id']}/ogrenciler").json()[0]["tercihler"]["girdi"] == "standart"
+    varsayilan = ogretmen.get(f"/api/siniflar/{s['id']}/ogrenciler").json()[0]["tercihler"]
+    assert varsayilan["girdi"] == "standart" and varsayilan["rehber"] is True
 
-    yeni = {"girdi": "tarama", "tarama_ms": 2500, "zorluk": "destekli", "ses_hizi": 0.8, "el": {"taraf": "sol", "bekleyerek": True}}
+    yeni = {
+        "girdi": "tarama",
+        "tarama_ms": 2500,
+        "zorluk": "destekli",
+        "ses_hizi": 0.8,
+        "el": {"taraf": "sol", "bekleyerek": True},
+        "rehber": False,
+    }
     assert ogretmen.put(yol, json=yeni).json() == yeni
     # Tanı/engel gibi alanlar ve sınır dışı değerler kabul edilmez (yalnız tercih tutulur).
     assert ogretmen.put(yol, json={**yeni, "tani": "otizm"}).status_code == 422

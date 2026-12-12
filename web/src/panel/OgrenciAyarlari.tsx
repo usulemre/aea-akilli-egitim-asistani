@@ -111,6 +111,11 @@ export function OgrenciAyarlari({
         />
       </label>
 
+      <label className="p-secenek">
+        <input type="checkbox" checked={p.rehber} onChange={(e) => setP({ ...p, rehber: e.target.checked })} /> Rehber karakter
+        (yönergeyi söyleyen kişi). Çocuğu dağıtıyorsa kapatın.
+      </label>
+
       {hata && (
         <p className="p-hata" role="alert">
           {hata}

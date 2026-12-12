@@ -145,6 +145,7 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - [ ] 1B'nin kalanı: kavisli ekran (gerçek cihazda okunabilirliğe göre); iki elle ölçekleme yerine çocuk için düğmeler seçildi
 - [x] VR oyun ve öğrenme odası: KayKit Furniture Bits (Kay Lousberg, CC0; 22 parça, tek ortak doku, 460 KB) ile gerçek ölçüde oda: okuma köşesi, kanepe, kitaplık, kaktüsler, pencereden gün ışığı; parke, duvar resimleri ve yumuşak gölgeler kodla. Gerçek zamanlı gölge yok (Quest için). Yalnız VR'da iner
 - [ ] Başka ortamlar (muayene odası, mutfak, market) ve öğretmenin etkinliğe ortam seçmesi
+- [x] Rehber karakter: Kenney Mini Characters 2.0 (CC0). Yönergeyi ve geri bildirimi söylerken eliyle gösterir (konuşma süresince), ara doğruda başını sallar, başarıda iki kez zıplayıp başını sallar; olumsuz hareket yok. Dokununca yönergeyi yeniden okur. Ekranda masanın arka sol köşesinde küçük figür, VR'da masanın sol arkasında 1 m boyunda. Öğretmen öğrenci ayarlarından kapatabilir (tercih `rehber`)
 - [ ] Gerçek Quest'te 72 fps, el takibi kararlılığı, çocuk denemesi 🥽
 
 ## Aşama 8 – Ses ve erişilebilirlik

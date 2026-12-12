@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react';
+import { Fragment, Suspense, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from '@react-three/rapier';
@@ -10,7 +10,8 @@ import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
 import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli, EslesmeModeli } from './Kaplar';
-import { useVrAcik, xrElNoktasi } from './vrDurum';
+import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
+import { Rehber, useRehberAcik } from './Rehber';
 
 const MIKNATIS_YARICAP = 1.5;
 /** VR: el nesneye bu kadar (metre) yakınken tutarsa nesne doğrudan elin peşinden gider; uzaksa ışını izler. */
@@ -34,6 +35,7 @@ export function Sahne({
 }) {
   const Sarici = vrSarici ?? Fragment;
   const vr = useVrAcik();
+  const rehberAcik = useRehberAcik();
   return (
     <Canvas
       shadows
@@ -59,6 +61,11 @@ export function Sahne({
       <KameraAyari />
       <Sarici>
       {vr && vrPanel}
+      {rehberAcik && (
+        <Suspense fallback={null}>
+          <Rehber oyun={oyun} {...(vr ? REHBER_VR : REHBER_EKRAN)} />
+        </Suspense>
+      )}
       {/* Oyun değişince (tekrar, VR'da başka etkinlik) fizik dünyası ve nesneler baştan kurulur. */}
       <Physics key={oyunKimligi(oyun)} gravity={[0, -9.81, 0]}>
         <FizikAdimi />
@@ -86,6 +93,16 @@ function oyunKimligi(o: Oyun) {
 }
 
 /** Kamerayı masaya bakacak şekilde ayarlar; dikey ekranlarda (telefon) geri çekilir. */
+/**
+ * Rehberin yeri. Ekranda: masanın arka sol köşesinde küçük bir figür (nesneler x ±3,6, z ±2,1 içinde kalır;
+ * masa ±4,2 × ±2,6). VR'da: masanın sol arka köşesinin yanında (masa kapatmaz), ~1,9 m uzakta, boyu 1 m (iri baş yakından ürkütmesin).
+ */
+const REHBER_EKRAN = { yer: [-3.85, 0, -2.25] as [number, number, number], boy: 1.7 };
+const REHBER_VR = {
+  yer: [-1.05 * VR_OLCEK, -MASA_YUKSEKLIGI * VR_OLCEK, -0.75 * VR_OLCEK] as [number, number, number],
+  boy: 1.0 * VR_OLCEK,
+};
+
 function KameraAyari() {
   const { camera, size } = useThree();
   useEffect(() => {

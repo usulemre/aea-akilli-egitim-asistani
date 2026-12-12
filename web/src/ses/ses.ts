@@ -73,7 +73,31 @@ export function turkceSesVarMi(): boolean {
   return turkceSes !== null || Object.keys(kayitlar).length > 0 || Object.keys(ogretmenSesleri).length > 0;
 }
 
+// --- Konuşuyor mu? (rehber karakter konuşurken hareket eder) ---------------------------------
+let konusuyor = false;
+let konusmaNo = 0;
+let guvenlikZamani: number | undefined;
+const konusmaDinleyicileri = new Set<() => void>();
+
+function konusmaAyarla(d: boolean) {
+  window.clearTimeout(guvenlikZamani);
+  if (konusuyor === d) return;
+  konusuyor = d;
+  for (const f of konusmaDinleyicileri) f();
+}
+
+/** Şu an yönerge/geri bildirim okunuyor mu? */
+export function konusuyorMu() {
+  return konusuyor;
+}
+
+export function konusmaDinle(f: () => void): () => void {
+  konusmaDinleyicileri.add(f);
+  return () => konusmaDinleyicileri.delete(f);
+}
+
 export function sustur() {
+  konusmaAyarla(false);
   if (calan) {
     calan.pause();
     calan = null;
@@ -88,6 +112,13 @@ function sentezle(metin: string) {
   if (turkceSes) s.voice = turkceSes;
   s.rate = konusmaHizi;
   s.pitch = 1.05;
+  const no = konusmaNo;
+  const bitti = () => no === konusmaNo && konusmaAyarla(false);
+  s.onend = bitti;
+  s.onerror = bitti;
+  // Bazı tarayıcılar onend'i yutar: metnin uzunluğuna göre bir üst sınır.
+  window.clearTimeout(guvenlikZamani);
+  guvenlikZamani = window.setTimeout(bitti, 1500 + (metin.length * 85) / konusmaHizi);
   // Chrome'da cancel() ardından hemen speak() bazen yutuluyor; kısa gecikme.
   window.setTimeout(() => window.speechSynthesis.speak(s), 60);
 }
@@ -98,6 +129,8 @@ function sentezle(metin: string) {
  */
 export function konus(metin: string) {
   sustur();
+  konusmaNo++;
+  if (speechVar || kayitBul(metin) || cumlelereAyir(metin).every((c) => kayitBul(c))) konusmaAyarla(true);
   const tam = kayitBul(metin);
   const parcalar = cumlelereAyir(metin).map(kayitBul);
   const liste = tam ? [tam] : parcalar.length > 0 && parcalar.every(Boolean) ? (parcalar as string[]) : null;
@@ -111,7 +144,9 @@ function cal(liste: string[], i: number, metin: string) {
   a.playbackRate = Math.min(1.3, Math.max(0.7, konusmaHizi / 0.95));
   calan = a;
   a.onended = () => {
-    if (calan === a && i + 1 < liste.length) cal(liste, i + 1, metin);
+    if (calan !== a) return;
+    if (i + 1 < liste.length) cal(liste, i + 1, metin);
+    else konusmaAyarla(false);
   };
   a.play().catch(() => {
     if (calan === a) sentezle(metin);
