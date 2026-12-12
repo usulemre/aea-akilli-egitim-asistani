@@ -1,0 +1,26 @@
+{
+  "surum": 0,
+  "id": "kirmizilari-kutuya-koy",
+  "baslik": "Kırmızıları kutuya koy",
+  "simge": "🟥",
+  "sablon": "siniflandir",
+  "yonerge": "Kırmızı olanları kırmızı kutuya koy.",
+  "nesneler": [
+    { "id": "elma-k", "tur": "elma", "renk": "kirmizi", "konum": [-3.0, -0.9] },
+    { "id": "top-m", "tur": "top", "renk": "mavi", "konum": [-1.7, -1.1] },
+    { "id": "kalem-k", "tur": "kalem", "renk": "kirmizi", "konum": [-0.5, -0.9] },
+    { "id": "muz-s", "tur": "muz", "renk": "sari", "konum": [-3.0, 0.8] },
+    { "id": "top-k", "tur": "top", "renk": "kirmizi", "konum": [-1.7, 0.9] },
+    { "id": "elma-y", "tur": "elma", "renk": "yesil", "konum": [-0.5, 0.9] }
+  ],
+  "kaplar": [
+    { "id": "kutu-k", "tur": "kutu", "renk": "kirmizi", "konum": [2.3, 0.0] }
+  ],
+  "hedef": { "kural": { "renk": "kirmizi" }, "kap": "kutu-k" },
+  "geri_bildirim": {
+    "dogru": "Harika! Bütün kırmızıları kutuya koydun.",
+    "yanlis": "Bu kırmızı değil. Kırmızı olanı bulalım.",
+    "ara_dogru": "Evet, kırmızı!"
+  },
+  "zorluk": { "miknatis": true, "ipucu_sn": 20 }
+}

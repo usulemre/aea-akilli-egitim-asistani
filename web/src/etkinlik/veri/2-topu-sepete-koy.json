@@ -1,0 +1,21 @@
+{
+  "surum": 0,
+  "id": "topu-sepete-koy",
+  "baslik": "Topu sepete koy",
+  "simge": "⚽",
+  "sablon": "tasi",
+  "yonerge": "Topu al ve sepete koy.",
+  "nesneler": [
+    { "id": "top-1", "tur": "top", "renk": "mavi", "konum": [-2.4, 0.4] },
+    { "id": "muz-1", "tur": "muz", "renk": "sari", "konum": [-0.8, -0.6] }
+  ],
+  "kaplar": [
+    { "id": "sepet-1", "tur": "sepet", "konum": [2.2, 0.1] }
+  ],
+  "hedef": { "nesne": "top-1", "kap": "sepet-1" },
+  "geri_bildirim": {
+    "dogru": "Harika! Topu sepete koydun.",
+    "yanlis": "Bu top değil. Topu bulalım."
+  },
+  "zorluk": { "miknatis": true, "ipucu_sn": 20 }
+}

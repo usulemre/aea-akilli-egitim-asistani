@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Etkinlik } from '../etkinlik/sema';
+import { Oyun, useDurum } from '../oyun/oyun';
+import { Sahne } from '../sahne/Sahne';
+import { sustur } from '../ses/ses';
+
+interface Props {
+  etkinlik: Etkinlik;
+  tekrar: () => void;
+  menuyeDon: () => void;
+}
+
+export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
+  const oyun = useMemo(() => new Oyun(etkinlik), [etkinlik]);
+
+  const [hazir, setHazir] = useState(false);
+  const sahneHazir = useCallback(() => setHazir(true), []);
+
+  // Sahne hazır olunca yönergeyi oku; çıkışta sesi ve zamanlayıcıları temizle.
+  useEffect(() => {
+    if (!hazir) return;
+    const z = window.setTimeout(() => oyun.yonergeyiOku(), 400);
+    return () => window.clearTimeout(z);
+  }, [oyun, hazir]);
+  useEffect(
+    () => () => {
+      oyun.kapat();
+      sustur();
+    },
+    [oyun],
+  );
+
+  // İpucu: belirli süre etkileşim yoksa yönergeyi tekrarla ve hedefi parlat.
+  useEffect(() => {
+    const z = window.setInterval(() => {
+      const d = oyun.al();
+      if (!d.bitti && Date.now() - d.sonEtkilesim > etkinlik.zorluk.ipucu_sn * 1000) oyun.ipucuVer();
+    }, 1000);
+    return () => window.clearInterval(z);
+  }, [oyun, etkinlik.zorluk.ipucu_sn]);
+
+  useKlavye(oyun);
+
+  const bitti = useDurum(oyun, (d) => d.bitti);
+  // Başarı kartı biraz gecikmeyle açılır: çocuk önce sonucu (topun sepette olduğunu) görsün.
+  const [kartAcik, setKartAcik] = useState(false);
+  useEffect(() => {
+    if (!bitti) return;
+    const z = window.setTimeout(() => setKartAcik(true), 1200);
+    return () => window.clearTimeout(z);
+  }, [bitti]);
+  const mesaj = useDurum(oyun, (d) => d.mesaj);
+  const tutuluyor = useDurum(oyun, (d) => d.tutulan !== null);
+
+  return (
+    <div className="etkinlik">
+      <header className="ust-cubuk">
+        <button className="yuvarlak-dugme" onClick={menuyeDon} aria-label="Etkinliklere dön">
+          🏠
+        </button>
+        <p className="yonerge" aria-live="polite">
+          {etkinlik.yonerge}
+        </p>
+        <button className="dinle-dugme" onClick={() => oyun.yonergeyiOku()} aria-label="Yönergeyi tekrar dinle">
+          🔊 <span>Tekrar dinle</span>
+        </button>
+      </header>
+
+      <main className="sahne-alani">
+        <Sahne oyun={oyun} hazir={sahneHazir} />
+        {!hazir && (
+          <div className="sahne-yukleniyor" role="status">
+            Hazırlanıyor…
+          </div>
+        )}
+        {mesaj && !kartAcik && (
+          <div key={mesaj.no} className={`baloncuk baloncuk-${mesaj.tur}`} role="status">
+            {mesaj.tur === 'yanlis' ? '🤔 ' : mesaj.tur === 'ipucu' ? '👀 ' : '⭐ '}
+            {mesaj.metin}
+          </div>
+        )}
+        <p className="klavye-ipucu" aria-hidden="true">
+          {etkinlik.sablon === 'bul'
+            ? 'Klavye: ← → seç · Boşluk/Enter tamam'
+            : tutuluyor
+              ? 'Klavye: ← → kap seç · Boşluk/Enter bırak · Esc vazgeç'
+              : 'Klavye: ← → seç · Boşluk/Enter al'}
+        </p>
+      </main>
+
+      {kartAcik && (
+        <div className="bitis" role="dialog" aria-modal="true" aria-label="Etkinlik tamamlandı">
+          <div className="bitis-kart">
+            <div className="bitis-yildiz" aria-hidden="true">
+              ⭐
+            </div>
+            <p className="bitis-metin">{etkinlik.geri_bildirim.dogru}</p>
+            <div className="bitis-dugmeler">
+              <button className="buyuk-dugme" onClick={tekrar} autoFocus>
+                🔁 Tekrar oyna
+              </button>
+              <button className="buyuk-dugme ikincil" onClick={menuyeDon}>
+                🏠 Etkinlikler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Klavye ve tek tuş denetimi (fare kullanamayan çocuklar için):
+ * ← → / Tab: nesneler (tutarken kaplar) arasında gez · Boşluk/Enter: al, bırak, seç · Esc: vazgeç · R: tekrar dinle.
+ */
+function useKlavye(oyun: Oyun) {
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => {
+      const d = oyun.al();
+      if (d.bitti) return;
+      // Butonlar odaktayken Enter/Boşluk butona ait olsun.
+      if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
+
+      const ileri = e.key === 'ArrowRight' || e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey);
+      const geri = e.key === 'ArrowLeft' || e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+
+      if (ileri || geri) {
+        e.preventDefault();
+        if (d.tutulan) oyun.kapGez(ileri ? 1 : -1);
+        else oyun.nesneGez(ileri ? 1 : -1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (d.tutulan) oyun.birak(d.kapOdak);
+        else if (!d.odak) oyun.nesneGez(1);
+        else if (oyun.etkinlik.sablon === 'bul') oyun.sec(d.odak);
+        else oyun.tut(d.odak);
+      } else if (e.key === 'Escape') {
+        if (d.tutulan) oyun.birak(null);
+      } else if (e.key === 'r' || e.key === 'R') {
+        oyun.yonergeyiOku();
+      }
+    };
+    window.addEventListener('keydown', tus);
+    return () => window.removeEventListener('keydown', tus);
+  }, [oyun]);
+}

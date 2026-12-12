@@ -1,0 +1,156 @@
+import type { RapierRigidBody } from '@react-three/rapier';
+
+/**
+ * Sahnedeki tutulabilir nesnelerin fizik gövdeleri ve kapların konumları.
+ * Girdi kaynakları (fare, dokunma, klavye; ileride webcam eli ve VR eli) nesneleri
+ * yalnız bu modül üzerinden hareket ettirir.
+ */
+
+// Rapier gövde türleri (RigidBodyType enum değerleri)
+const DINAMIK = 0;
+const KINEMATIK = 2;
+
+/** Tutulan nesnenin masadan yüksekliği. Kapların sensörlerinin üstünde kalır. */
+export const TUTMA_Y = 1.15;
+const MASA_X = 3.6;
+const MASA_Z = 2.1;
+
+interface Govde {
+  rb: RapierRigidBody;
+  baslangic: { x: number; y: number; z: number };
+  /** Kinematik hareketin hedefi (tutulurken veya kaba yerleştirilirken). */
+  hedef: { x: number; y: number; z: number } | null;
+  /** Hedefe varınca serbest bırakılsın mı (kaba yerleştirme). */
+  varincaBirak: boolean;
+}
+
+const govdeler = new Map<string, Govde>();
+const kaplar = new Map<string, { x: number; z: number }>();
+
+export function govdeKaydet(id: string, rb: RapierRigidBody, baslangic: { x: number; y: number; z: number }) {
+  govdeler.set(id, { rb, baslangic, hedef: null, varincaBirak: false });
+}
+export function govdeSil(id: string) {
+  govdeler.delete(id);
+}
+export function kapKaydet(id: string, x: number, z: number) {
+  kaplar.set(id, { x, z });
+}
+export function kapSil(id: string) {
+  kaplar.delete(id);
+}
+
+export function konumAl(id: string): { x: number; y: number; z: number } | null {
+  const g = govdeler.get(id);
+  return g ? g.rb.translation() : null;
+}
+
+const sinirla = (v: number, s: number) => Math.min(s, Math.max(-s, v));
+
+/** Nesneyi kaldırır: kinematik olur, tutma yüksekliğine süzülür. */
+export function kaldir(id: string) {
+  const g = govdeler.get(id);
+  if (!g) return;
+  const p = g.rb.translation();
+  g.rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  g.rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  g.rb.setBodyType(KINEMATIK, true);
+  g.hedef = { x: p.x, y: TUTMA_Y, z: p.z };
+  g.varincaBirak = false;
+}
+
+/** Tutulan nesnenin hedef konumunu günceller (imleç/parmak/el hareketi). */
+export function tasi(id: string, x: number, z: number) {
+  const g = govdeler.get(id);
+  if (!g || !g.hedef) return;
+  g.hedef = { x: sinirla(x, MASA_X), y: TUTMA_Y, z: sinirla(z, MASA_Z) };
+}
+
+/** Nesneyi bırakır. Kap verilirse önce kabın üstüne süzülür, sonra içine düşer. */
+export function birak(id: string, kapId: string | null) {
+  const g = govdeler.get(id);
+  if (!g) return;
+  const kap = kapId ? kaplar.get(kapId) : undefined;
+  if (kap) {
+    g.hedef = { x: kap.x, y: TUTMA_Y, z: kap.z };
+    g.varincaBirak = true;
+    return;
+  }
+  serbestBirak(g);
+}
+
+function serbestBirak(g: Govde) {
+  g.hedef = null;
+  g.varincaBirak = false;
+  g.rb.setBodyType(DINAMIK, true);
+  g.rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  g.rb.wakeUp();
+}
+
+/** Nesneyi başlangıç yerine geri koyar (yanlış kap veya masadan düşme). */
+export function geriGonder(id: string) {
+  const g = govdeler.get(id);
+  if (!g) return;
+  g.hedef = null;
+  g.varincaBirak = false;
+  g.rb.setBodyType(DINAMIK, true);
+  g.rb.setTranslation({ x: g.baslangic.x, y: g.baslangic.y + 0.4, z: g.baslangic.z }, true);
+  g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+  g.rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  g.rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+}
+
+/** Küçük bir sıçrama (doğru/yanlış seçimde görsel geri bildirim). */
+export function zipla(id: string, hiz = 3.2) {
+  const g = govdeler.get(id);
+  if (!g || g.hedef) return;
+  const m = g.rb.mass();
+  g.rb.applyImpulse({ x: 0, y: m * hiz, z: 0 }, true);
+  g.rb.applyTorqueImpulse({ x: 0, y: m * 0.15, z: 0 }, true);
+}
+
+/** Nesneye yatay mesafesi `yaricap` içinde olan en yakın kap. */
+export function enYakinKap(id: string, yaricap: number): string | null {
+  const g = govdeler.get(id);
+  if (!g) return null;
+  const p = g.hedef ?? g.rb.translation();
+  let enIyi: string | null = null;
+  let enIyiMesafe = yaricap;
+  for (const [kapId, k] of kaplar) {
+    const d = Math.hypot(p.x - k.x, p.z - k.z);
+    if (d <= enIyiMesafe) {
+      enIyi = kapId;
+      enIyiMesafe = d;
+    }
+  }
+  return enIyi;
+}
+
+export function kapIdleri(): string[] {
+  return [...kaplar.keys()];
+}
+
+/** Her karede çağrılır: kinematik nesneleri hedefe yumuşakça taşır, düşenleri geri getirir. */
+export function adim(dt: number) {
+  const k = 1 - Math.exp(-dt * 14);
+  for (const g of govdeler.values()) {
+    const p = g.rb.translation();
+    if (g.hedef) {
+      const yeni = {
+        x: p.x + (g.hedef.x - p.x) * k,
+        y: p.y + (g.hedef.y - p.y) * k,
+        z: p.z + (g.hedef.z - p.z) * k,
+      };
+      g.rb.setNextKinematicTranslation(yeni);
+      if (g.varincaBirak && Math.hypot(g.hedef.x - p.x, g.hedef.y - p.y, g.hedef.z - p.z) < 0.05) {
+        serbestBirak(g);
+      }
+    } else if (p.y < -2) {
+      geriGonderGovde(g);
+    }
+  }
+}
+
+function geriGonderGovde(g: Govde) {
+  for (const [id, x] of govdeler) if (x === g) geriGonder(id);
+}

@@ -1,0 +1,20 @@
+{
+  "surum": 0,
+  "id": "ucgeni-bul",
+  "baslik": "Üçgeni bul",
+  "simge": "🔺",
+  "sablon": "bul",
+  "yonerge": "Üçgeni bul ve üstüne dokun.",
+  "nesneler": [
+    { "id": "kare-1", "tur": "kare", "renk": "mavi", "konum": [-2.2, 0.2] },
+    { "id": "ucgen-1", "tur": "ucgen", "renk": "kirmizi", "konum": [0, 0.2] },
+    { "id": "daire-1", "tur": "daire", "renk": "sari", "konum": [2.2, 0.2] }
+  ],
+  "kaplar": [],
+  "hedef": { "nesne": "ucgen-1" },
+  "geri_bildirim": {
+    "dogru": "Harika! Üçgeni buldun.",
+    "yanlis": "Bu üçgen değil. Bir kez daha deneyelim."
+  },
+  "zorluk": { "miknatis": true, "ipucu_sn": 15 }
+}

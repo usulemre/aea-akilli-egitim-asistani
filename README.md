@@ -4,7 +4,7 @@
 
 Çocuklar nesneleri, renkleri, şekilleri ve hayvanları tanır; "Topu al ve sepete koy" gibi yönergeleri dinleyip 3D nesnelerle (fare, dokunma, klavye, kamera ile el takibi veya VR'da gerçek ellerle) uygular. Öğretmenler kod yazmadan etkinlik hazırlar, ücretsiz 3D modeller bulur, fotoğraflarla sisteme yeni nesneler öğretir.
 
-> **Durum:** Planlama tamamlandı, geliştirme Aşama 1 ile başlayacak. Henüz çalışan uygulama kodu yok.
+> **Durum:** Aşama 1 (temel web prototipi) geliştiriliyor. Çalıştırmak için: [web/README.md](web/README.md)
 
 ## İlkeler
 
