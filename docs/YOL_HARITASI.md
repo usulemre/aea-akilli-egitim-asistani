@@ -141,7 +141,14 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - Kodsuz etkinlik oluşturucu v2 (tüm şablonlar); WCAG 2.2 AA (paneller)
 
 **Başarı kriterleri**
-- [ ] Her etkinlik yalnız sesle anlaşılabiliyor
-- [ ] Tek tuşla tüm etkinlikler tamamlanabiliyor
-- [ ] axe taraması hatasız
-- [ ] Öğretmen yeni etkinliği kod yazmadan ≤5 dk'da oluşturuyor
+- [ ] Her etkinlik yalnız sesle anlaşılabiliyor — öğretmen değerlendirmesi bekliyor (yönerge açılışta okunur, taramada nesne adları okunur, tüm cümleler öğretmen sesiyle kaydedilebilir)
+- [x] Tek tuşla tüm etkinlikler tamamlanabiliyor — 6 3D etkinlik yalnız tek tuşla bitti (1–6 basış, 0 yanlış); menü ve bitiş penceresi de taranıyor (#49)
+- [x] axe taraması hatasız — axe-core 4.14, WCAG 2.0/2.1/2.2 A+AA: 9 panel sekmesi, oluşturucunun 6 şablonu, öğrenci ayarları, giriş formu ve 9 çocuk ekranında 0 ihlal (3 bulgu düzeltildi: onay kutusu hedef boyutu, iki geçersiz aria-label)
+- [ ] Öğretmen yeni etkinliği kod yazmadan ≤5 dk'da oluşturuyor — geliştirici ölçümü 54 sn (önizleme + yayın dahil); gerçek öğretmenle ölçülecek
+
+**Yapılanlar**
+- Türkçe TTS: ticari kullanıma açıkça uygun model yok (D8); ana kaynak öğretmen sesi, yedek Web Speech (#46)
+- Öğretmen ses kaydı: Panel > Sesler, cümle cümle Opus kaydı; öğrenciye yalnız kendi öğretmeninin sesi gider (#48)
+- Tek tuş tarama ve öğrenci profilleri: girdi, tarama hızı, destek düzeyi, konuşma hızı, el ayarları (#49)
+- Kodsuz etkinlik oluşturucu: 6 şablon, hâl ekli otomatik metin, otomatik yerleşim/çeldirici, önizleme (#50). Eşleştir şablonu motorda yok → ayrı iş
+- Hareketi azalt: CSS animasyonları ve 3D'de nabız/zıplama kısılır (#51)

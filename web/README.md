@@ -59,3 +59,17 @@ Etkinlik ekranındaki ✋ düğmesi ön kamerayı açar (görüntü cihazdan ç�
 - Hareket mantığı testleri: `npm run test:birim`.
 
 İpucu: Yüz ve el iyi aydınlansın, el kameradan 40–80 cm uzakta olsun. Kameranın ortadaki %70'lik alanı tüm ekrana yayılır; kolu çok açmak gerekmez.
+
+## Erişilebilirlik taraması
+
+Geliştirme sunucusu açıkken tarayıcı konsolunda axe-core yüklenip sayfa taranır (WCAG 2.0/2.1/2.2 A+AA):
+
+```js
+const s = document.createElement('script');
+s.src = '/@fs' + '<web klasörünün tam yolu>' + '/node_modules/axe-core/axe.min.js';
+document.head.appendChild(s);
+// yüklenince:
+(await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations
+```
+
+Her panel sekmesi, oluşturucu şablonları ve çocuk ekranları (başlangıç, giriş, menü, etkinlik, bitiş, kamera) ayrı ayrı taranır.

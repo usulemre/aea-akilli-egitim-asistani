@@ -118,3 +118,5 @@
 .p-sablon > span { font-size: 1.8rem; }
 .p-sablon.secili { border-color: #1a73e8; background: #eef4fe; }
 .p-secimler { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+/* WCAG 2.2 hedef boyutu (2.5.8): en az 24×24 px */
+.panel input[type='checkbox'], .panel input[type='radio'] { width: 24px; height: 24px; margin: 0; flex: none; }

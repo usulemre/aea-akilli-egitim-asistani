@@ -20,7 +20,8 @@ export function Sahne({ oyun, hazir, el = false }: { oyun: Oyun; hazir: () => vo
       dpr={[1, 2]}
       camera={{ fov: 40, near: 0.1, far: 60, position: [0, 6.4, 6.2] }}
       style={{ touchAction: 'none' }}
-      aria-label={oyun.etkinlik.yonerge}
+      role="img"
+      aria-label={`Oyun masası: ${oyun.etkinlik.yonerge}`}
       onPointerMissed={() => oyun.isaret(null)}
     >
       <color attach="background" args={['#eef4f7']} />
@@ -121,7 +122,7 @@ function Halka({
     const p = hedef();
     if (!m || !p) return;
     m.position.set(p.x, y, p.z);
-    const s = nabiz ? 1 + Math.sin(clock.elapsedTime * 6) * 0.12 : 1;
+    const s = nabiz && !fizik.azHareket() ? 1 + Math.sin(clock.elapsedTime * 6) * 0.12 : 1;
     m.scale.setScalar(s);
   });
   return (

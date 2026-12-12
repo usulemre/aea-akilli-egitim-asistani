@@ -145,7 +145,7 @@ export function OgrenciGiris({ girdi, geri }: { girdi: (b: Ben) => void; geri: (
         <span aria-hidden="true">{secilen.simge}</span> {secilen.takma_ad}
       </h1>
       <p className="alt-baslik">Şifre resimlerine sırayla dokun</p>
-      <div className="sifre-noktalari" aria-label={`${resimler.length} resim seçildi`}>
+      <div className="sifre-noktalari" role="img" aria-label={`${resimler.length} resim seçildi`}>
         {[0, 1, 2].map((i) => (
           <span key={i} className={i < resimler.length ? 'dolu' : ''}>
             {resimler[i] ?? ''}

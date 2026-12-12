@@ -118,12 +118,17 @@ export function geriGonder(id: string) {
 }
 
 /** Küçük bir sıçrama (doğru/yanlış seçimde görsel geri bildirim). */
+/** İşletim sisteminde "hareketi azalt" açık mı? (Vestibüler hassasiyeti olan çocuklar için.) */
+export const azHareket = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function zipla(id: string, hiz = 3.2) {
   const g = govdeler.get(id);
   if (!g || g.hedef) return;
   const m = g.rb.mass();
-  g.rb.applyImpulse({ x: 0, y: m * hiz, z: 0 }, true);
-  g.rb.applyTorqueImpulse({ x: 0, y: m * 0.15, z: 0 }, true);
+  // Hareketi azalt: küçük, dönmesiz bir sıçrama (geri bildirim yine görünür).
+  const az = azHareket();
+  g.rb.applyImpulse({ x: 0, y: m * hiz * (az ? 0.35 : 1), z: 0 }, true);
+  if (!az) g.rb.applyTorqueImpulse({ x: 0, y: m * 0.15, z: 0 }, true);
 }
 
 /** Nesneye yatay mesafesi `yaricap` içinde olan en yakın kap. */
