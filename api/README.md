@@ -17,6 +17,15 @@ uv run python -m aea.isci                         # ayrı terminal: iş kuyruğu
 uv run pytest                                     # testler (ayrı aea_test veritabanı)
 ```
 
+API'si olmayan CC0 paketlerden (Kenney, Quaternius) model eklemek: paket zip'i bir kez elle indirilir, sonra
+istenen model onay kuyruğuna alınır. Lisans paketin içindeki `License.txt`'den okunur; CC0 değilse eklenmez.
+
+```sh
+uv run python -m aea.paket_ekle --zip food-kit.zip --uye "Models/GLB format/banana.glb" \
+  --kaynak kenney --paket "Food Kit" --sayfa https://kenney.nl/assets/food-kit \
+  --ad muz --kategori meyve --onizleme-uye Previews/banana.png
+```
+
 **Geliştirme hesapları** (`gelistirme-tohumu`, yalnız `AEA_GELISTIRME=1` iken): `ogretmen@aea.test`, `yonetici@aea.test`; parola `aea/yonet.py` içindeki `GELISTIRME_PAROLASI`. Üretimde gerçek hesaplar `kullanici-ekle` ile açılır (parola sorulur, ekrana yazılmaz).
 
 ## Güvenlik özeti

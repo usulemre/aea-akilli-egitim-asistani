@@ -28,13 +28,24 @@ export function GorunurModel({ nesne, renkOnemli }: { nesne: Nesne; renkOnemli: 
  * Kap (sepet, kutu) için onaylı model: yalnız görünüş. Çarpıştırıcılar kodla çizilen kaptaki gibi kalır,
  * model yatayda kabın ağzına sığacak şekilde ölçeklenir ve masaya oturur.
  */
-export function KapGorunumu({ ad, genislik, yedek }: { ad: string; genislik: number; yedek: ReactNode }) {
+export function KapGorunumu({
+  ad,
+  genislik,
+  kalip,
+  yedek,
+}: {
+  ad: string;
+  genislik: number;
+  /** Verilirse model bu kutuya (genişlik, yükseklik, derinlik) tam oturtulur (ör. raf: üst yüzü çarpıştırıcıyla aynı yükseklikte). */
+  kalip?: [number, number, number];
+  yedek: ReactNode;
+}) {
   const k = katalogKabi(ad);
   if (!k) return <>{yedek}</>;
   return (
     <HataSiniri yedek={yedek}>
       <Suspense fallback={yedek}>
-        <GlbModel url={k.url} boy={genislik} yatay />
+        <GlbModel url={k.url} boy={genislik} yatay kalip={kalip} />
       </Suspense>
     </HataSiniri>
   );
@@ -46,7 +57,7 @@ const EN_UZUN_KENAR: Record<NesneTuru, number> = {
 };
 
 /** GLB'yi ortalar ve en büyük boyutu `boy` olacak şekilde ölçekler (kaynak modeller gerçek metre ölçeğinde). */
-function GlbModel({ url, boy, yatay = false }: { url: string; boy: number; yatay?: boolean }) {
+function GlbModel({ url, boy, yatay = false, kalip }: { url: string; boy: number; yatay?: boolean; kalip?: [number, number, number] }) {
   const { scene } = useGLTF(url, false, true);
   const kopya = useMemo(() => {
     const k = scene.clone(true);
@@ -59,7 +70,10 @@ function GlbModel({ url, boy, yatay = false }: { url: string; boy: number; yatay
     // Kap: ortalanır ama tabanı y=0'da (masaya oturur).
     if (yatay) k.position.y += boyut.y / 2;
     sarici.add(k);
-    sarici.scale.setScalar(olcek);
+    if (kalip) {
+      sarici.scale.set(kalip[0] / Math.max(boyut.x, 1e-6), kalip[1] / Math.max(boyut.y, 1e-6), kalip[2] / Math.max(boyut.z, 1e-6));
+    }
+    if (!kalip) sarici.scale.setScalar(olcek);
     sarici.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         o.castShadow = true;
@@ -67,7 +81,7 @@ function GlbModel({ url, boy, yatay = false }: { url: string; boy: number; yatay
       }
     });
     return sarici;
-  }, [scene, boy, yatay]);
+  }, [scene, boy, yatay, kalip]);
   return <primitive object={kopya} />;
 }
 

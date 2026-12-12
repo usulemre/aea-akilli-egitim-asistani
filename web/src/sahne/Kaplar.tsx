@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { RENK_KODU, type DelikSekli, type Kap } from '../etkinlik/sema';
 import * as fizik from '../oyun/fizik';
+import { KapGorunumu } from './KatalogModeli';
 import type { Oyun } from '../oyun/oyun';
 
 /**
@@ -157,6 +158,7 @@ export function TabanModeli({ kap }: { kap: Kap }) {
 export const RAF_Y = 0.8;
 const RAF_GEN = 1.2; // yarı genişlik
 const RAF_DER = 0.42; // yarı derinlik
+const RAF_KALIP: [number, number, number] = [RAF_GEN * 2 + 0.08, RAF_Y, RAF_DER * 2];
 
 export function RafModeli({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
   useKapKaydi(kap);
@@ -172,24 +174,67 @@ export function RafModeli({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
       <CuboidCollider args={[RAF_GEN, 0.05, 0.02]} position={[0, RAF_Y + 0.05, RAF_DER]} />
       <Sensor kap={kap} oyun={oyun} args={[RAF_GEN - 0.08, 0.22, RAF_DER - 0.05]} y={RAF_Y + 0.25} />
 
-      <mesh castShadow receiveShadow position={[0, RAF_Y - 0.04, 0]}>
-        <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.08, RAF_DER * 2]} />
-        <meshStandardMaterial color={renk} roughness={0.8} />
-      </mesh>
-      {[-RAF_GEN, RAF_GEN].map((dx) => (
-        <mesh key={dx} castShadow position={[dx, RAF_Y / 2, 0]}>
-          <boxGeometry args={[0.08, RAF_Y, RAF_DER * 2]} />
-          <meshStandardMaterial color={renk} roughness={0.8} />
-        </mesh>
-      ))}
-      <mesh castShadow position={[0, RAF_Y + 0.12, -RAF_DER]}>
-        <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.24, 0.06]} />
-        <meshStandardMaterial color={renk} roughness={0.8} />
-      </mesh>
-      <mesh position={[0, RAF_Y + 0.05, RAF_DER]}>
-        <boxGeometry args={[RAF_GEN * 2, 0.1, 0.04]} />
-        <meshStandardMaterial color={renk} roughness={0.8} />
-      </mesh>
+      {/* Renksiz rafta onaylı model (ör. Kenney kitaplık) çarpıştırıcıların kalıbına oturtulur; dudaklar kodla kalır. */}
+      {kap.renk ? (
+        <>
+          <mesh castShadow receiveShadow position={[0, RAF_Y - 0.04, 0]}>
+            <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.08, RAF_DER * 2]} />
+            <meshStandardMaterial color={renk} roughness={0.8} />
+          </mesh>
+          {[-RAF_GEN, RAF_GEN].map((dx) => (
+            <mesh key={dx} castShadow position={[dx, RAF_Y / 2, 0]}>
+              <boxGeometry args={[0.08, RAF_Y, RAF_DER * 2]} />
+              <meshStandardMaterial color={renk} roughness={0.8} />
+            </mesh>
+          ))}
+          <mesh castShadow position={[0, RAF_Y + 0.12, -RAF_DER]}>
+            <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.24, 0.06]} />
+            <meshStandardMaterial color={renk} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, RAF_Y + 0.05, RAF_DER]}>
+            <boxGeometry args={[RAF_GEN * 2, 0.1, 0.04]} />
+            <meshStandardMaterial color={renk} roughness={0.8} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <KapGorunumu
+            ad="raf"
+            genislik={RAF_GEN * 2 + 0.08}
+            kalip={RAF_KALIP}
+            yedek={
+              <>
+                <mesh castShadow receiveShadow position={[0, RAF_Y - 0.04, 0]}>
+                  <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.08, RAF_DER * 2]} />
+                  <meshStandardMaterial color={renk} roughness={0.8} />
+                </mesh>
+                {[-RAF_GEN, RAF_GEN].map((dx) => (
+                  <mesh key={dx} castShadow position={[dx, RAF_Y / 2, 0]}>
+                    <boxGeometry args={[0.08, RAF_Y, RAF_DER * 2]} />
+                    <meshStandardMaterial color={renk} roughness={0.8} />
+                  </mesh>
+                ))}
+                <mesh castShadow position={[0, RAF_Y + 0.12, -RAF_DER]}>
+                  <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.24, 0.06]} />
+                  <meshStandardMaterial color={renk} roughness={0.8} />
+                </mesh>
+                <mesh position={[0, RAF_Y + 0.05, RAF_DER]}>
+                  <boxGeometry args={[RAF_GEN * 2, 0.1, 0.04]} />
+                  <meshStandardMaterial color={renk} roughness={0.8} />
+                </mesh>
+              </>
+            }
+          />
+          <mesh castShadow position={[0, RAF_Y + 0.12, -RAF_DER]}>
+            <boxGeometry args={[RAF_GEN * 2 + 0.08, 0.24, 0.06]} />
+            <meshStandardMaterial color="#b5835a" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, RAF_Y + 0.05, RAF_DER]}>
+            <boxGeometry args={[RAF_GEN * 2, 0.1, 0.04]} />
+            <meshStandardMaterial color="#b5835a" roughness={0.8} />
+          </mesh>
+        </>
+      )}
     </RigidBody>
   );
 }
