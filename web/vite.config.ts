@@ -113,6 +113,7 @@ export default defineConfig({
         globIgnores: [
           'modeller/**',
           'yazitipi/**',
+          'oda/**',
           'assets/emulate-*.js',
           'assets/*_room-*.js',
           'assets/office_*-*.js',
@@ -136,7 +137,7 @@ export default defineConfig({
           },
           {
             // VR parçası ve yazı tipleri: adları sabit/özetli, ilk VR açılışından sonra çevrimdışı da açılır.
-            urlPattern: ({ url }) => /^\/assets\/vr-.*\.js$/.test(url.pathname) || url.pathname.startsWith('/yazitipi/') || url.pathname.startsWith('/xr-kumanda/'),
+            urlPattern: ({ url }) => /^\/assets\/vr-.*\.js$/.test(url.pathname) || url.pathname.startsWith('/yazitipi/') || url.pathname.startsWith('/xr-kumanda/') || url.pathname.startsWith('/oda/'),
             handler: 'CacheFirst',
             options: { cacheName: 'aea-vr', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [200] } },
           },

@@ -9,7 +9,8 @@
  * Etkileşim: el çimdiği / kumanda tetiği, nesnelerin mevcut işaretçi olaylarını (tut → taşı → bırak, mıknatıslı
  * kaplar) çağırır; ayrı VR kuralı yoktur.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { OyunOdasi } from './Oda';
 import { Container, Content, Text } from '@react-three/uikit';
 import { GorunurModel } from './KatalogModeli';
 import { renkOnemli, type Etkinlik } from '../etkinlik/sema';
@@ -158,15 +159,9 @@ function OturmaNoktasi() {
 function VrSinif() {
   const vr = useVrAcik();
   const ayakBoyu = -0.21 - ZEMIN_Y;
-  const duvarZ = -3.2 * VR_OLCEK;
-  const duvarYuk = 3 * VR_OLCEK;
   if (!vr) return null;
   return (
     <group>
-      <mesh receiveShadow position={[0, ZEMIN_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[12 * VR_OLCEK, 12 * VR_OLCEK]} />
-        <meshStandardMaterial color="#d9e2e7" roughness={0.95} />
-      </mesh>
       {[
         [-4, -2.4],
         [4, -2.4],
@@ -178,18 +173,10 @@ function VrSinif() {
           <meshStandardMaterial color="#c9ab80" roughness={0.9} />
         </mesh>
       ))}
-      <mesh position={[0, ZEMIN_Y + duvarYuk / 2, duvarZ]}>
-        <planeGeometry args={[12 * VR_OLCEK, duvarYuk]} />
-        <meshStandardMaterial color="#f4efe3" roughness={1} />
-      </mesh>
-      <mesh position={[-1.2 * VR_OLCEK, ZEMIN_Y + 1.5 * VR_OLCEK, duvarZ + 0.05]}>
-        <planeGeometry args={[2.2 * VR_OLCEK, 1.1 * VR_OLCEK]} />
-        <meshStandardMaterial color="#2f5d46" roughness={0.9} />
-      </mesh>
-      <mesh position={[1.8 * VR_OLCEK, ZEMIN_Y + 1.6 * VR_OLCEK, duvarZ + 0.05]}>
-        <planeGeometry args={[1.2 * VR_OLCEK, 1.1 * VR_OLCEK]} />
-        <meshStandardMaterial color="#bfe3f5" emissive="#bfe3f5" emissiveIntensity={0.3} />
-      </mesh>
+      {/* Oda yüklenene kadar yalnız masa görünür (VR'a giriş beklemez). */}
+      <Suspense fallback={null}>
+        <OyunOdasi olcek={VR_OLCEK} zemin={ZEMIN_Y} />
+      </Suspense>
     </group>
   );
 }

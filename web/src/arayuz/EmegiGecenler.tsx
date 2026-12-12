@@ -56,6 +56,14 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </table>
       )}
       <p className="kucuk">3D model araması Powered by Poly Haven.</p>
+      <h2>VR odası</h2>
+      <p>
+        VR odasındaki mobilyalar KayKit: Furniture Bits paketinden: Kay Lousberg (
+        <a href="https://www.kaylousberg.com" target="_blank" rel="noreferrer noopener">
+          kaylousberg.com
+        </a>
+        ), CC0. Duvar resimleri ve parke kodla çizilmiştir.
+      </p>
       <h2>Yazı tipi</h2>
       <p>
         VR ekranındaki yazılar Roboto yazı tipiyle çizilir: Copyright 2011 Google Inc., Apache License 2.0 (

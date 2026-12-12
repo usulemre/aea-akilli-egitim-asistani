@@ -143,6 +143,8 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - [x] Paneli taşıma ve boyut (#38): alttaki "Tut ve taşı" çubuğu çimdik/tetikle tutulur; yakınsa el, uzaksa ışın (tutulduğu uzaklıkta) ile taşınır, panel hep çocuğa döner. "Küçült / Büyüt" (0,7–1,6 kat). Konum ve boyut cihazda saklanır. Öykünücüde kumandayla denendi
 - [x] Simge sürükle-bırak (#39): VR menüsünde her etkinliğin yanında kendi 3B nesnesi (simge); simge el ya da ışınla tutulup masaya bırakılınca etkinlik başlar, başka yere bırakılırsa listeye döner. Kısa dokunuş da seçer. Öykünücüde kumandayla denendi (masaya bırakma → etkinlik değişti; masa dışı → değişmedi)
 - [ ] 1B'nin kalanı: kavisli ekran (gerçek cihazda okunabilirliğe göre); iki elle ölçekleme yerine çocuk için düğmeler seçildi
+- [x] VR oyun ve öğrenme odası: KayKit Furniture Bits (Kay Lousberg, CC0; 22 parça, tek ortak doku, 460 KB) ile gerçek ölçüde oda: okuma köşesi, kanepe, kitaplık, kaktüsler, pencereden gün ışığı; parke, duvar resimleri ve yumuşak gölgeler kodla. Gerçek zamanlı gölge yok (Quest için). Yalnız VR'da iner
+- [ ] Başka ortamlar (muayene odası, mutfak, market) ve öğretmenin etkinliğe ortam seçmesi
 - [ ] Gerçek Quest'te 72 fps, el takibi kararlılığı, çocuk denemesi 🥽
 
 ## Aşama 8 – Ses ve erişilebilirlik
