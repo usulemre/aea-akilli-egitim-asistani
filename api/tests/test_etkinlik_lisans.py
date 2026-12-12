@@ -122,3 +122,8 @@ def test_masaustu_sinif_sablon_kurallari(dosya, bozma, mesaj):
     bozma(e)
     with pytest.raises(ValidationError, match=mesaj):
         Etkinlik.model_validate(e)
+
+
+def test_onayli_modeller_girissiz_gorunur(istemci):
+    y = istemci.get("/api/katalog/onayli")
+    assert y.status_code == 200 and isinstance(y.json(), list)

@@ -98,6 +98,16 @@ export function nesneAdi(n: Pick<Nesne, 'tur' | 'renk'>): string {
   return `${RENK_ADI[n.renk]} ${TUR_ADI[n.tur]}`;
 }
 
+/** Etkinlik renk ayırt etmeyi gerektiriyor mu? (renk kuralı, yönergede renk adı ya da aynı türün farklı renkleri) */
+export function renkOnemli(e: Etkinlik): boolean {
+  if (e.hedef.kural?.renk || e.hedef.goster?.renk) return true;
+  const metin = `${e.yonerge} ${e.baslik}`.toLocaleLowerCase('tr');
+  if (Object.values(RENK_ADI).some((r) => metin.includes(r))) return true;
+  const renkler = new Map<string, Set<string>>();
+  for (const n of e.nesneler) renkler.set(n.tur, (renkler.get(n.tur) ?? new Set()).add(n.renk));
+  return [...renkler.values()].some((s) => s.size > 1);
+}
+
 export function kuralaUyar(n: Nesne, k: Kural): boolean {
   return (k.tur === undefined || n.tur === k.tur) && (k.renk === undefined || n.renk === k.renk);
 }

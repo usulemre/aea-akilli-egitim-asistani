@@ -102,14 +102,41 @@ export function tanimaPrototipleri(model: string): Prototipler[] {
 
 export const tanimaHazir = () => tanimaSozu;
 
+/** Girişsiz cihaz: herkese açık onaylı modeller (çevrimdışıysa son indirilen liste). */
+export async function varsayilanModeller(): Promise<KatalogNesnesi[]> {
+  try {
+    const m = await api<KatalogNesnesi[]>('/api/katalog/onayli');
+    localStorage.setItem('aea.varsayilanModeller', JSON.stringify(m));
+    return m;
+  } catch {
+    try {
+      return JSON.parse(localStorage.getItem('aea.varsayilanModeller') ?? '[]') as KatalogNesnesi[];
+    } catch {
+      return [];
+    }
+  }
+}
+
 export function modelleriAyarla(m: KatalogNesnesi[]) {
   modeller = m;
 }
 
 /** Etkinlikteki nesne için onaylı bir katalog modeli varsa onun adresi (ad ve renk uyumlu olmalı). */
-export function katalogModeli(n: Nesne): KatalogNesnesi | undefined {
+/**
+ * Nesnenin onaylı gerçekçi modeli. Renk öğretilen etkinlikte yalnız rengi eşleşen model kullanılır
+ * (renksiz model, ör. beyaz beyzbol topu, "kırmızı top"un yerine geçip rengi gizlemesin).
+ */
+export function katalogModeli(n: Nesne, renkOnemli = true): KatalogNesnesi | undefined {
   const ad = TUR_ADI[n.tur];
-  return modeller.find((m) => m.ad.toLocaleLowerCase('tr') === ad && (!m.ozellikler?.renk || m.ozellikler.renk === n.renk));
+  const uygun = (m: KatalogNesnesi) => (m.ozellikler?.renk ? m.ozellikler.renk === n.renk : !renkOnemli);
+  // Önce rengi eşleşen, yoksa (renk önemsizse) renksiz model.
+  const adaylar = modeller.filter((m) => m.ad.toLocaleLowerCase('tr') === ad && uygun(m));
+  return adaylar.find((m) => m.ozellikler?.renk) ?? adaylar[0];
+}
+
+/** Kap görünüşü için onaylı model (ör. "sepet", "kutu"); renk özelliği olmayanlar. */
+export function katalogKabi(ad: string): KatalogNesnesi | undefined {
+  return modeller.find((m) => m.ad.toLocaleLowerCase('tr') === ad && !m.ozellikler?.renk);
 }
 
 export async function manifestAl(): Promise<{ manifest: Manifest; cevrimdisi: boolean } | null> {

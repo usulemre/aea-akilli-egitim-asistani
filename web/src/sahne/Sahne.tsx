@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from '@react-three/rapier';
-import { RENK_KODU, type Kap, type Nesne } from '../etkinlik/sema';
+import { RENK_KODU, renkOnemli, type Kap, type Nesne } from '../etkinlik/sema';
 import * as fizik from '../oyun/fizik';
 import { useDurum, type Oyun } from '../oyun/oyun';
 import { NesneCarpistirici, nesneYuksekligi } from './modeller';
-import { GorunurModel } from './KatalogModeli';
+import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
 import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli } from './Kaplar';
 
@@ -201,7 +201,7 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
         restitution={0.15}
       >
         <NesneCarpistirici tur={nesne.tur} />
-        <GorunurModel nesne={nesne} />
+        <GorunurModel nesne={nesne} renkOnemli={renkOnemli(oyun.etkinlik)} />
         {/* Görünmez, geniş dokunma alanı: küçük/ince nesneler de kolay tutulsun. */}
         <mesh
           onPointerDown={asagi}
@@ -273,6 +273,26 @@ function SepetKutu({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
     });
   }, [sepet, R]);
 
+  const cizim = (
+    <>
+          {duvarlar.map((d, i) => (
+            <mesh key={i} castShadow receiveShadow position={[d.x, H / 2, d.z]} rotation={[0, d.aci, 0]}>
+              <boxGeometry args={[d.kenar, H, 0.08]} />
+              <meshStandardMaterial color={renk} roughness={0.8} />
+            </mesh>
+          ))}
+          <mesh receiveShadow position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            {sepet ? <circleGeometry args={[R + 0.05, 8]} /> : <planeGeometry args={[2 * R + 0.1, 2 * R + 0.1]} />}
+            <meshStandardMaterial color={renk} roughness={0.9} />
+          </mesh>
+          {/* Üst kenar: kabın ağzını belirgin yapar. */}
+          <mesh position={[0, H, 0]} rotation={[-Math.PI / 2, 0, sepet ? Math.PI / 8 : Math.PI / 4]}>
+            <torusGeometry args={[sepet ? R / Math.cos(Math.PI / 8) : R * Math.SQRT2, 0.05, 6, sepet ? 8 : 4]} />
+            <meshStandardMaterial color={renk} roughness={0.7} />
+          </mesh>
+    </>
+  );
+
   return (
     <group>
       <RigidBody type="fixed" colliders={false} position={[x, 0, z]}>
@@ -292,21 +312,12 @@ function SepetKutu({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
             if (id) oyun.kaptanCikti(id, kap.id);
           }}
         />
-        {duvarlar.map((d, i) => (
-          <mesh key={i} castShadow receiveShadow position={[d.x, H / 2, d.z]} rotation={[0, d.aci, 0]}>
-            <boxGeometry args={[d.kenar, H, 0.08]} />
-            <meshStandardMaterial color={renk} roughness={0.8} />
-          </mesh>
-        ))}
-        <mesh receiveShadow position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          {sepet ? <circleGeometry args={[R + 0.05, 8]} /> : <planeGeometry args={[2 * R + 0.1, 2 * R + 0.1]} />}
-          <meshStandardMaterial color={renk} roughness={0.9} />
-        </mesh>
-        {/* Üst kenar: kabın ağzını belirgin yapar. */}
-        <mesh position={[0, H, 0]} rotation={[-Math.PI / 2, 0, sepet ? Math.PI / 8 : Math.PI / 4]}>
-          <torusGeometry args={[sepet ? R / Math.cos(Math.PI / 8) : R * Math.SQRT2, 0.05, 6, sepet ? 8 : 4]} />
-          <meshStandardMaterial color={renk} roughness={0.7} />
-        </mesh>
+        {/* Renkli kap (sınıflandırma ipucu) kodla çizilir; renksiz kapta onaylı gerçekçi model varsa o görünür. */}
+        {kap.renk ? (
+          cizim
+        ) : (
+          <KapGorunumu ad={kap.tur} genislik={2 * R + 0.2} yedek={cizim} />
+        )}
       </RigidBody>
       {odakta && <Halka hedef={() => ({ x, z })} renk="#1a73e8" nabiz yaricap={R * 1.35} />}
     </group>

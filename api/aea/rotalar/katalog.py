@@ -142,6 +142,21 @@ def karar(nesne_id: int, v: Karar, k: Yonetici) -> dict:
     return n
 
 
+def _manifest_nesneleri(ns: list[dict]) -> list[dict]:
+    return [
+        {"id": n["id"], "ad": n["ad_tr"], "kategori": n["kategori"], "ozellikler": n.get("ozellikler"),
+         "url": _url(n["glb_yolu"]), "sha256": n["sha256"], "boyut": n["boyut_bayt"]}
+        for n in ns if n["glb_yolu"]
+    ]
+
+
+@r.get("/katalog/onayli")
+def onayli_modeller() -> list[dict]:
+    """Herkese açık: onaylı 3D modeller (kişisel veri yok). Girişsiz cihazda da gerçekçi modeller görünsün."""
+    with baglanti() as b:
+        return _manifest_nesneleri(b.execute(_NESNE_SQL + " WHERE n.durum = 'onayli' ORDER BY n.id").fetchall())
+
+
 @r.get("/manifest")
 def manifest(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
     """Cihazın indireceği içerik listesi. Dosya adları içerik özeti taşır → sonsuz önbellek, yeni sürüm = yeni URL."""
@@ -154,11 +169,7 @@ def manifest(k: Annotated[g.Kimlik, Depends(g.giris_gerekli)]) -> dict:
     return {
         "surum": max([str(e["guncelleme"]) for e in es] + [str(n["olusturma"]) for n in ns] + [""]) + (f"/k2:{hashlib.sha256(tanima['imza'].encode()).hexdigest()[:8]}" if tanima else "")
         + (f"/ses:{ses_ozeti}" if ses_ozeti else ""),
-        "nesneler": [
-            {"id": n["id"], "ad": n["ad_tr"], "kategori": n["kategori"], "ozellikler": n.get("ozellikler"),
-             "url": _url(n["glb_yolu"]), "sha256": n["sha256"], "boyut": n["boyut_bayt"]}
-            for n in ns if n["glb_yolu"]
-        ],
+        "nesneler": _manifest_nesneleri(ns),
         "etkinlikler": [e["veri"] for e in es],
         "tanima": tanima,
         "sesler": sesler,

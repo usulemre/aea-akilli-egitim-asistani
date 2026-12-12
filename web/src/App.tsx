@@ -3,7 +3,7 @@ import { ETKINLIKLER } from './etkinlik/yukle';
 import { etkinlikDogrula, type Etkinlik } from './etkinlik/sema';
 import { kayitlariYukle, konus, ogretmenSesleriniAyarla, sesiEtkinlestir, turkceSesVarMi } from './ses/ses';
 import { beniAl, cikisYap, type Ben } from './api/istemci';
-import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla, tanimaAyarla } from './api/icerik';
+import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla, tanimaAyarla, varsayilanModeller } from './api/icerik';
 import { ogrenciOturumuAyarla } from './ilerleme/kayit';
 import { OgrenciGiris } from './arayuz/OgrenciGiris';
 import { EmegiGecenler } from './arayuz/EmegiGecenler';
@@ -66,6 +66,16 @@ function CocukUygulamasi() {
   const [hazirlik, setHazirlik] = useState<number | null>(null);
   const [cevrimdisi, setCevrimdisi] = useState(false);
 
+  /** Girişsiz: onaylı gerçekçi modeller herkese açık listeden gelir (yoksa kodla çizilen modeller). */
+  const varsayilanlariYukle = useCallback(async () => {
+    const m = await varsayilanModeller();
+    modelleriAyarla(m);
+    if (m.length) {
+      await modelleriHazirla(m, setHazirlik);
+      setHazirlik(null);
+    }
+  }, []);
+
   /** Öğrenci oturumu varsa sunucudaki etkinlikleri ve onaylı modelleri yükler. */
   const icerikYukle = useCallback(async (b: Ben | null) => {
     setBen(b);
@@ -75,7 +85,7 @@ function CocukUygulamasi() {
     else if (b.tercihler) profilUygula(b.tercihler);
     if (!b) {
       setEtkinlikler(ETKINLIKLER);
-      modelleriAyarla([]);
+      void varsayilanlariYukle();
       ogretmenSesleriniAyarla({});
       setCevrimdisi(false);
       return;
@@ -92,7 +102,7 @@ function CocukUygulamasi() {
       await modelleriHazirla(s.manifest.nesneler, setHazirlik);
       setHazirlik(null);
     }
-  }, []);
+  }, [varsayilanlariYukle]);
 
   useEffect(() => {
     void kayitlariYukle();
@@ -102,11 +112,12 @@ function CocukUygulamasi() {
         if (localStorage.getItem('aea.manifest')) {
           return icerikYukle({ tur: 'ogrenci', id: 0, ad: localStorage.getItem('aea.ogrenciAdi') ?? '' });
         }
-        return;
+        return varsayilanlariYukle();
       }
       if (b?.tur === 'ogrenci') return icerikYukle(b);
+      return varsayilanlariYukle();
     });
-  }, [icerikYukle]);
+  }, [icerikYukle, varsayilanlariYukle]);
 
   const cikis = async () => {
     try {
