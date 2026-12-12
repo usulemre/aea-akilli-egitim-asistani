@@ -1,0 +1,10 @@
+{
+  "name": "aea-araclar",
+  "private": true,
+  "description": "Sunucu tarafı 3D model araçları: glTF doğrulama ve optimizasyon",
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

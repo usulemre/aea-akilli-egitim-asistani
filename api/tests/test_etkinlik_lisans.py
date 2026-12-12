@@ -1,0 +1,65 @@
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from aea import lisans
+from aea.etkinlik_sema import Etkinlik
+
+VERI = Path(__file__).parents[2] / "web/src/etkinlik/veri"
+ORNEKLER = {f.name: json.loads(f.read_text()) for f in sorted(VERI.glob("*.json"))}
+
+
+@pytest.mark.parametrize("ad", list(ORNEKLER))
+def test_ornek_etkinlikler_gecerli(ad):
+    Etkinlik.model_validate(ORNEKLER[ad])
+
+
+@pytest.mark.parametrize(
+    "bozma, mesaj",
+    [
+        (lambda e: e["hedef"].update(kap="yok"), "hedef kap"),
+        (lambda e: e["nesneler"].append(copy.deepcopy(e["nesneler"][0])), "benzersiz"),
+        (lambda e: e["nesneler"][0].update(konum=[9, 0]), "masanın dışında"),
+        (lambda e: e.update(sablon="ucur"), "sablon"),
+        (lambda e: e.update(fazla="alan"), "fazla"),
+    ],
+)
+def test_bozuk_etkinlik_reddedilir(bozma, mesaj):
+    e = copy.deepcopy(ORNEKLER["2-topu-sepete-koy.json"])
+    bozma(e)
+    with pytest.raises(ValueError) as h:
+        Etkinlik.model_validate(e)
+    assert mesaj in str(h.value)
+
+
+def test_ogretmen_etkinlik_kaydeder_yayinlar_ogrenci_manifestte_gorur(ogretmen, ogretmen2):
+    e = copy.deepcopy(ORNEKLER["1-ucgeni-bul.json"])
+    e["id"] = "kareyi-bul"
+    e["hedef"] = {"nesne": "kare-1"}
+    e["baslik"] = "Kareyi bul"
+    assert ogretmen.put("/api/etkinlikler/kareyi-bul", json=e).status_code == 200
+    # Başka öğretmen değiştiremez.
+    assert ogretmen2.put("/api/etkinlikler/kareyi-bul", json=e).status_code == 403
+    assert ogretmen.post("/api/etkinlikler/kareyi-bul/durum", json={"durum": "yayinda"}).json()["durum"] == "yayinda"
+    m = ogretmen.get("/api/manifest").json()
+    assert "kareyi-bul" in [x["id"] for x in m["etkinlikler"]]
+
+
+@pytest.mark.parametrize(
+    "ham, beklenen",
+    [
+        ("CC0", "uygun"), ("cc0-1.0", "uygun"), ("Public Domain", "uygun"),
+        ("CC-BY-4.0", "atif_gerekli"), ("CC BY-SA 3.0", "atif_gerekli"), ("Attribution", "belirsiz"),
+        ("CC-BY-NC-4.0", "uygun_degil"), ("CC BY-ND 4.0", "uygun_degil"), ("CC-BY-NC-SA", "uygun_degil"),
+        ("Non-Commercial", "uygun_degil"), ("Editorial use only", "belirsiz"), (None, "belirsiz"), ("", "belirsiz"),
+    ],
+)
+def test_lisans_politikasi(ham, beklenen):
+    assert lisans.karar(ham) == beklenen
+
+
+def test_atif_metni_yalniz_by_icin():
+    assert lisans.atif_metni("Elma", "Ada", "CC0", "u", "K") is None
+    assert "CC-BY-4.0" in lisans.atif_metni("Elma", "Ada", "CC-BY-4.0", "https://x", "Kaynak")

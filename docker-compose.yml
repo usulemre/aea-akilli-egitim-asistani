@@ -1,0 +1,13 @@
+# Yerel geliştirme veritabanı: PostgreSQL 17 + pgvector. Veri ./.veri/pg klasöründe kalır (git'e girmez).
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aea
+      POSTGRES_PASSWORD: aea_yerel
+      POSTGRES_DB: aea
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./.veri/pg:/var/lib/postgresql/data
