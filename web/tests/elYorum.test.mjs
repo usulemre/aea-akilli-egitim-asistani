@@ -57,7 +57,9 @@ test('ayna: el görüntünün soluna gidince imleç sağa gider; orta bölge ekr
   assert.ok(c.imlec.x > 0.9, `x=${c.imlec.x}`);
   const z = new ElYorumlayici();
   for (let i = 0; i < 30; i++) c = z.besle(el(0.5, 0.5, 0.8), i * 33, 1);
-  assert.ok(Math.abs(c.imlec.x - 0.5) < 0.01 && Math.abs(c.imlec.y - (0.4 - 0.15) / 0.7) < 0.02);
+  // Dayanak: %35 uçların ortası (y = 0,40) + %65 parmak kökleri (y = 0,475).
+  const beklenenY = (0.35 * 0.4 + 0.65 * 0.475 - 0.15) / 0.7;
+  assert.ok(Math.abs(c.imlec.x - 0.5) < 0.01 && Math.abs(c.imlec.y - beklenenY) < 0.02, JSON.stringify(c.imlec));
 });
 
 test('titreşim süzgeci: duran eldeki ±0,6 px gürültü imleçte belirgin azalır', () => {
@@ -85,4 +87,15 @@ test('çimdik kapanırken imleç sıçramaz (tutma anında yanlış nesne seçil
   let sonra;
   for (let i = 20; i < 30; i++) sonra = y.besle(el(0.5, 0.5, 0.1 + (0.8 * (30 - i)) / 10), i * 33, 1).imlec;
   assert.ok(Math.hypot(once.x - sonra.x, once.y - sonra.y) < 0.01);
+});
+
+test('hızlı harekette gecikme yok: el ekranı 0,33 sn\'de geçince imleç 5 kare (~165 ms) içinde yetişir', () => {
+  const y = new ElYorumlayici();
+  let t = 0;
+  let c;
+  for (let i = 0; i < 20; i++) c = y.besle(el(0.65, 0.5, 0.8), (t += 33), 1);
+  for (let i = 1; i <= 10; i++) c = y.besle(el(0.65 - 0.03 * i, 0.5, 0.8), (t += 33), 1);
+  for (let i = 0; i < 5; i++) c = y.besle(el(0.35, 0.5, 0.8), (t += 33), 1);
+  const hedef = (1 - 0.35 - 0.15) / 0.7;
+  assert.ok(Math.abs(c.imlec.x - hedef) < 0.05, `x=${c.imlec.x.toFixed(3)} hedef=${hedef.toFixed(3)}`);
 });

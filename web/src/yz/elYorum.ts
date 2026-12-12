@@ -35,6 +35,11 @@ export interface ElAyari {
   el: 'herhangi' | 'sol' | 'sag';
 }
 
+/** İmleç dayanağında parmak uçlarının payı (gerisi parmak kökleri). */
+const UC_PAYI = 0.35;
+/** Ekran oranında ölü bölge (~1200 px ekranda ≈3 px). */
+const OLU_BOLGE = 0.0025;
+
 export const VARSAYILAN_AYAR: ElAyari = { tutEsik: 0.3, birakEsik: 0.5, kayipMs: 450, alan: 0.7, el: 'herhangi' };
 
 /** One Euro süzgeci: yavaş harekette titremeyi siler, hızlı harekette gecikme eklemez. */
@@ -43,8 +48,9 @@ class BirEuro {
   private turev = 0;
   private t = 0;
   constructor(
-    private minKesim = 1.2,
-    private beta = 0.02,
+    // Durgun elde güçlü yumuşatma (0,7 Hz), hızlı harekette kesim frekansı hızla orantılı artar (gecikme olmaz).
+    private minKesim = 0.7,
+    private beta = 1.5,
     private turevKesim = 1,
   ) {}
   private static alfa(kesim: number, dt: number) {
@@ -111,15 +117,18 @@ export class ElYorumlayici {
       this.cimdik = false;
       olay = 'birak';
     }
-    // İmleç: başparmak ve işaret parmağı uçlarının ortası. Çimdik kapanırken iki uç birbirine yaklaştığı için
-    // bu nokta az oynar; tutma anında imleç yerinden sıçramaz.
-    const hx = (noktalar[4].x + noktalar[8].x) / 2;
-    const hy = (noktalar[4].y + noktalar[8].y) / 2;
+    // İmleç dayanağı: çoğunlukla parmak kökleri (5: işaret, 9: orta) — en kararlı eklemler; parmak uçları
+    // (4, 8) MediaPipe'ta en çok titreyen noktalardır. Uçların küçük payı imlece "parmakla gösterme" hissi verir.
+    // Çimdik kapanırken kökler yerinde kalır, uçların ortası da az oynar: tutma anında imleç sıçramaz.
+    const hx = UC_PAYI * ((noktalar[4].x + noktalar[8].x) / 2) + (1 - UC_PAYI) * ((noktalar[5].x + noktalar[9].x) / 2);
+    const hy = UC_PAYI * ((noktalar[4].y + noktalar[8].y) / 2) + (1 - UC_PAYI) * ((noktalar[5].y + noktalar[9].y) / 2);
     const a = this.ayar.alan;
     const kenar = (1 - a) / 2;
     const x = Math.min(1, Math.max(0, (1 - hx - kenar) / a)); // ayna
     const y = Math.min(1, Math.max(0, (hy - kenar) / a));
-    this.sonImlec = { x: this.sx.suz(x, t), y: this.sy.suz(y, t) };
+    const yeni = { x: this.sx.suz(x, t), y: this.sy.suz(y, t) };
+    // Ölü bölge: süzgeçten sonra kalan birkaç piksellik kıpırtı imleci oynatmaz.
+    if (!this.sonImlec || Math.hypot(yeni.x - this.sonImlec.x, yeni.y - this.sonImlec.y) > OLU_BOLGE) this.sonImlec = yeni;
     return { imlec: this.sonImlec, cimdik: this.cimdik, oran, olay };
   }
 }
