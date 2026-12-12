@@ -4,6 +4,7 @@ import { RENK_ADI, RENKLER } from '../etkinlik/sema';
 import './panel.css';
 import { Hata, useIstek } from './ortak';
 import { Sesler } from './Sesler';
+import { Olusturucu } from './Olusturucu';
 import { OgrenciAyarlari } from './OgrenciAyarlari';
 import type { Profil } from '../arayuz/profil';
 
@@ -644,6 +645,7 @@ interface EtkinlikKaydi {
 function Etkinlikler() {
   const { veri, hata, yenile } = useIstek<EtkinlikKaydi[]>('/api/etkinlikler');
   const [islemHata, setIslemHata] = useState<string | null>(null);
+  const [yeni, setYeni] = useState(false);
   const durumDegis = async (id: string, durum: EtkinlikKaydi['durum']) => {
     setIslemHata(null);
     try {
@@ -653,10 +655,23 @@ function Etkinlikler() {
       setIslemHata(h instanceof ApiHatasi ? h.message : String(h));
     }
   };
+  if (yeni) {
+    return (
+      <Olusturucu
+        kapat={(k) => {
+          setYeni(false);
+          if (k) yenile();
+        }}
+      />
+    );
+  }
   return (
     <section className="p-kart">
       <h2>Etkinlikler</h2>
-      <p className="p-not">Yayındaki etkinlikler, giriş yapan öğrencilerin cihazlarına otomatik gelir. Kodsuz etkinlik oluşturucu Aşama 8'de.</p>
+      <p className="p-not">Yayındaki etkinlikler, giriş yapan öğrencilerin cihazlarına otomatik gelir.</p>
+      <button className="p-dugme" onClick={() => setYeni(true)}>
+        + Yeni etkinlik
+      </button>
       <Hata mesaj={hata ?? islemHata} />
       <table className="p-tablo">
         <thead>

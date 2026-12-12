@@ -42,6 +42,8 @@ def test_ogretmen_etkinlik_kaydeder_yayinlar_ogrenci_manifestte_gorur(ogretmen, 
     assert ogretmen.put("/api/etkinlikler/kareyi-bul", json=e).status_code == 200
     # Başka öğretmen değiştiremez.
     assert ogretmen2.put("/api/etkinlikler/kareyi-bul", json=e).status_code == 403
+    # Başka öğretmen yayından da kaldıramaz.
+    assert ogretmen2.post("/api/etkinlikler/kareyi-bul/durum", json={"durum": "taslak"}).status_code == 403
     assert ogretmen.post("/api/etkinlikler/kareyi-bul/durum", json={"durum": "yayinda"}).json()["durum"] == "yayinda"
     m = ogretmen.get("/api/manifest").json()
     assert "kareyi-bul" in [x["id"] for x in m["etkinlikler"]]

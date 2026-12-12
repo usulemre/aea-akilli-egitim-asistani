@@ -47,9 +47,12 @@ class DurumDegis(BaseModel):
 @r.post("/{etkinlik_id}/durum")
 def durum(etkinlik_id: str, v: DurumDegis, k: Ogretmen) -> dict:
     with baglanti() as b:
-        n = b.execute("UPDATE etkinlikler SET durum = %s, guncelleme = now() WHERE id = %s", (v.durum, etkinlik_id)).rowcount
-        if not n:
+        mevcut = b.execute("SELECT olusturan FROM etkinlikler WHERE id = %s", (etkinlik_id,)).fetchone()
+        if not mevcut:
             raise HTTPException(404, "Etkinlik bulunamadı")
+        if k.tur != "yonetici" and mevcut["olusturan"] not in (None, k.id):
+            raise HTTPException(403, "Bu etkinliği yalnız oluşturan öğretmen veya yönetici yayınlayabilir")
+        b.execute("UPDATE etkinlikler SET durum = %s, guncelleme = now() WHERE id = %s", (v.durum, etkinlik_id))
         denetle(b, k.id, f"etkinlik_{v.durum}", f"etkinlik:{etkinlik_id}")
         b.commit()
     return {"id": etkinlik_id, "durum": v.durum}

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ETKINLIKLER } from './etkinlik/yukle';
-import type { Etkinlik } from './etkinlik/sema';
+import { etkinlikDogrula, type Etkinlik } from './etkinlik/sema';
 import { kayitlariYukle, konus, ogretmenSesleriniAyarla, sesiEtkinlestir, turkceSesVarMi } from './ses/ses';
 import { beniAl, cikisYap, type Ben } from './api/istemci';
 import { manifestAl, manifestEtkinlikleri, manifestiUnut, modelleriAyarla, modelleriHazirla, tanimaAyarla } from './api/icerik';
@@ -46,8 +46,21 @@ export function App() {
   return <CocukUygulamasi />;
 }
 
+/** Öğretmenin oluşturucudan açtığı önizleme (#/onizleme): kaydedilmemiş etkinliği doğrudan oynatır. */
+function onizlemeAl(): Etkinlik | null {
+  if (!window.location.hash.startsWith('#/onizleme')) return null;
+  try {
+    return etkinlikDogrula(JSON.parse(localStorage.getItem('aea.onizleme') ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
 function CocukUygulamasi() {
-  const [ekran, setEkran] = useState<Ekran>({ tur: 'baslangic' });
+  const [ekran, setEkran] = useState<Ekran>(() => {
+    const o = onizlemeAl();
+    return o ? { tur: 'etkinlik', etkinlik: zorlukUygula(o), tur_no: 0 } : { tur: 'baslangic' };
+  });
   const [ben, setBen] = useState<Ben | null>(null);
   const [etkinlikler, setEtkinlikler] = useState<Etkinlik[]>(ETKINLIKLER);
   const [hazirlik, setHazirlik] = useState<number | null>(null);

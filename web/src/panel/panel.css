@@ -111,3 +111,10 @@
 .p-ses-grubu { margin-top: 10px; }
 .p-ses-grubu summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 .p-kayit-gostergesi { position: sticky; top: 8px; z-index: 2; background: #fff3f2; border: 2px solid #e0413a; border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+.p-olusturucu fieldset { border: 1px solid #d5dee6; border-radius: 10px; padding: 10px 14px; display: grid; gap: 8px; margin: 10px 0; }
+.p-olusturucu legend { font-weight: 700; padding: 0 4px; }
+.p-sablonlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.p-sablon { display: grid; gap: 4px; text-align: left; padding: 10px; border: 2px solid #d5dee6; border-radius: 10px; background: #fff; cursor: pointer; }
+.p-sablon > span { font-size: 1.8rem; }
+.p-sablon.secili { border-color: #1a73e8; background: #eef4fe; }
+.p-secimler { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
