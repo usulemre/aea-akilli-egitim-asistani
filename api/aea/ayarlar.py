@@ -26,6 +26,8 @@ ARACLAR_KLASORU = KOK.parent / "araclar"
 
 # İçe aktarılan model sınırları.
 MAKS_GLB_BAYT = 1_000_000
+# Hedef (#2): nesne başına ≤300 KB. Ulaşılamazsa MAKS_GLB_BAYT altındaki en küçük sürüm kabul edilir.
+HEDEF_GLB_BAYT = 300_000
 MAKS_UCGEN = 20_000
 MAKS_INDIRME_BAYT = 80_000_000
 

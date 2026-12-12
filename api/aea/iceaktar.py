@@ -63,12 +63,17 @@ def dogrula(dosya: Path) -> dict[str, Any]:
     return json.loads(_node(["node", "dogrula.mjs", str(dosya)]))
 
 
-def optimize(girdi: Path, cikti: Path, oran: float = 0.5) -> None:
+def optimize(girdi: Path, cikti: Path, oran: float = 0.5, doku: int = 1024) -> None:
     _node([
         "npx", "--no-install", "gltf-transform", "optimize", str(girdi), str(cikti),
-        "--compress", "meshopt", "--texture-compress", "webp", "--texture-size", "1024",
+        "--compress", "meshopt", "--texture-compress", "webp", "--texture-size", str(doku),
         "--simplify-ratio", str(oran), "--simplify-error", "0.001",
     ])
+
+
+# Doku boyutu basamakları: masadaki küçük nesnede 512 px ile 1024 px arasındaki fark gözle seçilmez,
+# indirme boyutunu ise yarıdan fazla düşürür.
+DOKU_BASAMAKLARI = (1024, 512, 256)
 
 
 def glb_ucgen_sayisi(dosya: Path) -> int:
@@ -97,14 +102,28 @@ def _isle_ve_depola(girdi: Path, gecici: Path, kaynak_id: str) -> tuple[str, int
     rapor = dogrula(girdi)
     if rapor["hata"]:
         raise IceAktarmaHatasi("glTF doğrulama hatası: " + "; ".join(rapor["mesajlar"]))
-    cikti = gecici / "cikti.glb"
+    # Önce hedef boyuta (HEDEF_GLB_BAYT) inen ilk ayar; yoksa üst sınırın (MAKS_GLB_BAYT) altındaki en küçüğü.
+    cikti, ucgen = None, 0
+    adaylar: list[tuple[int, Path, int]] = []
     for oran in (0.5, 0.25, 0.1):
-        optimize(girdi, cikti, oran)
-        ucgen = glb_ucgen_sayisi(cikti)
-        if cikti.stat().st_size <= ayarlar.MAKS_GLB_BAYT and ucgen <= ayarlar.MAKS_UCGEN:
+        for doku in DOKU_BASAMAKLARI:
+            aday = gecici / f"cikti-{oran}-{doku}.glb"
+            optimize(girdi, aday, oran, doku)
+            u = glb_ucgen_sayisi(aday)
+            if u > ayarlar.MAKS_UCGEN:
+                break  # doku üçgeni değiştirmez: daha çok sadeleştir
+            adaylar.append((aday.stat().st_size, aday, u))
+            if aday.stat().st_size <= ayarlar.HEDEF_GLB_BAYT:
+                cikti, ucgen = aday, u
+                break
+        if cikti:
             break
-    else:
-        raise IceAktarmaHatasi(f"Optimizasyondan sonra bile çok büyük: {cikti.stat().st_size} bayt, {ucgen} üçgen")
+    if cikti is None:
+        uygun = sorted(a for a in adaylar if a[0] <= ayarlar.MAKS_GLB_BAYT)
+        if not uygun:
+            enk = min(adaylar, default=(0, None, 0))
+            raise IceAktarmaHatasi(f"Optimizasyondan sonra bile çok büyük: {enk[0]} bayt")
+        _, cikti, ucgen = uygun[0]
     son_rapor = dogrula(cikti)
     if son_rapor["hata"]:
         raise IceAktarmaHatasi("Optimize edilmiş dosya geçersiz: " + "; ".join(son_rapor["mesajlar"]))
@@ -195,3 +214,47 @@ def paket_ice_aktar(kaynak_id: str, ad_tr: str, kategori: str, kullanici_id: int
         denetle(b, kullanici_id, "nesne_ice_aktar", f"nesne:{n['id']}", {"kaynak": bilgi["kaynak"], "kaynak_id": kaynak_id})
         b.commit()
     return {"nesne_id": n["id"], "boyut_bayt": boyut, "ucgen": ucgen, "glb": f"nesneler/{ad_dosya}"}
+
+
+def kucult(nesne_id: int, kullanici_id: int | None = None) -> dict[str, Any]:
+    """Katalogdaki bir modeli hedef boyuta (HEDEF_GLB_BAYT) indirir: dokular 512, gerekirse 256 px; geometri aynı.
+    Yeni dosya yeni içerik hash'iyle yazılır (manifest sürümü değişir, cihazlar yenisini indirir), eskisi silinir."""
+    with baglanti() as b:
+        v = b.execute(
+            "SELECT nesne_id, surum, glb_yolu, boyut_bayt, kaynak_id FROM nesne_varliklari WHERE nesne_id = %s ORDER BY surum DESC LIMIT 1",
+            (nesne_id,),
+        ).fetchone()
+    if not v or not v["glb_yolu"]:
+        raise IceAktarmaHatasi(f"Nesne {nesne_id} için model yok")
+    eski = ayarlar.DEPO_KLASORU / v["glb_yolu"]
+    if v["boyut_bayt"] <= ayarlar.HEDEF_GLB_BAYT:
+        return {"nesne_id": nesne_id, "degisti": False, "boyut_bayt": v["boyut_bayt"]}
+    with tempfile.TemporaryDirectory(prefix="aea-kucult-") as gecici:
+        en: tuple[int, Path] | None = None
+        for doku in DOKU_BASAMAKLARI[1:]:
+            aday = Path(gecici) / f"k{doku}.glb"
+            optimize(eski, aday, 1.0, doku)
+            if dogrula(aday)["hata"]:
+                continue
+            if en is None or aday.stat().st_size < en[0]:
+                en = (aday.stat().st_size, aday)
+            if aday.stat().st_size <= ayarlar.HEDEF_GLB_BAYT:
+                break
+        if en is None or en[0] >= v["boyut_bayt"]:
+            return {"nesne_id": nesne_id, "degisti": False, "boyut_bayt": v["boyut_bayt"]}
+        ozet = hashlib.sha256(en[1].read_bytes()).hexdigest()
+        ad_dosya = f"{v['kaynak_id'].lower().replace('--', '_')}.{ozet[:10]}.glb"
+        hedef = ayarlar.DEPO_KLASORU / "nesneler" / ad_dosya
+        shutil.copyfile(en[1], hedef)
+        ucgen = glb_ucgen_sayisi(hedef)
+    with baglanti() as b:
+        b.execute(
+            "UPDATE nesne_varliklari SET glb_yolu = %s, boyut_bayt = %s, sha256 = %s, ucgen_sayisi = %s WHERE nesne_id = %s AND surum = %s",
+            (f"nesneler/{ad_dosya}", en[0], ozet, ucgen, nesne_id, v["surum"]),
+        )
+        denetle(b, kullanici_id, "nesne_kucult", f"nesne:{nesne_id}", {"once": v["boyut_bayt"], "sonra": en[0]})
+        kalan = b.execute("SELECT 1 FROM nesne_varliklari WHERE glb_yolu = %s", (v["glb_yolu"],)).fetchone()
+        b.commit()
+    if not kalan and eski != hedef:
+        eski.unlink(missing_ok=True)
+    return {"nesne_id": nesne_id, "degisti": True, "once": v["boyut_bayt"], "boyut_bayt": en[0], "ucgen": ucgen}

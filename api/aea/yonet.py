@@ -4,6 +4,7 @@
   uv run python -m aea.yonet kullanici-ekle --rol yonetici --eposta a@b.c --ad "Ad"   (parola sorulur)
   uv run python -m aea.yonet etkinlikleri-yukle ../web/src/etkinlik/veri
   AEA_GELISTIRME=1 uv run python -m aea.yonet gelistirme-tohumu   (yalnız yerel: örnek hesaplar, bkz. README)
+  uv run python -m aea.yonet modelleri-kucult [nesne_id ...]      (300 KB hedefini aşan modellerin dokularını küçült)
 """
 
 import os
@@ -38,6 +39,8 @@ def main() -> None:
     e.add_argument("klasor", type=Path)
     alt.add_parser("gelistirme-tohumu")
     alt.add_parser("foto-kararlari-yenile", help="eşik değişince otomatik fotoğraf kararlarını yeniden hesapla")
+    kc = alt.add_parser("modelleri-kucult", help="hedef boyutu (300 KB) aşan katalog modellerinin dokularını küçült")
+    kc.add_argument("nesne_id", type=int, nargs="*", help="boşsa hedefi aşan bütün onaylı/bekleyen modeller")
     a = p.parse_args()
     try:
         with baglanti() as b:
@@ -68,6 +71,20 @@ def main() -> None:
                 from .rotalar.fotograf import kararlari_yenile
 
                 print("Yeni kararlar:", kararlari_yenile())
+            elif a.komut == "modelleri-kucult":
+                from . import ayarlar
+                from .iceaktar import kucult
+
+                idler = a.nesne_id or [
+                    r["nesne_id"]
+                    for r in b.execute(
+                        """SELECT v.nesne_id FROM nesne_varliklari v JOIN nesneler n ON n.id = v.nesne_id
+                           WHERE n.durum IN ('onayli', 'onay_bekliyor') AND v.boyut_bayt > %s ORDER BY v.nesne_id""",
+                        (ayarlar.HEDEF_GLB_BAYT,),
+                    ).fetchall()
+                ]
+                for i in idler:
+                    print(json.dumps(kucult(i), ensure_ascii=False))
             elif a.komut == "gelistirme-tohumu":
                 if os.environ.get("AEA_GELISTIRME") != "1":
                     sys.exit("Yalnız yerel geliştirmede (AEA_GELISTIRME=1) çalışır")
