@@ -10,7 +10,7 @@ TR_EN: dict[str, list[str]] = {
     "top": ["ball", "football", "basketball"], "futbol topu": ["football", "soccer"],
     "kalem": ["pencil", "pen"], "silgi": ["eraser"], "kitap": ["book"], "defter": ["notebook"],
     "makas": ["scissors"], "çanta": ["bag", "backpack"], "saat": ["clock", "watch"],
-    "bardak": ["cup", "glass", "mug"], "tabak": ["plate"], "kaşık": ["spoon"], "çatal": ["fork"],
+    "bardak": ["cup", "glass", "mug"], "fincan": ["teacup", "coffee cup"], "tabak": ["plate"], "kaşık": ["spoon"], "çatal": ["fork"],
     "sandalye": ["chair"], "masa": ["table", "desk"], "dolap": ["cabinet", "wardrobe"], "lamba": ["lamp"],
     "sepet": ["basket"], "kutu": ["box", "crate"], "şişe": ["bottle"], "kova": ["bucket"],
     "araba": ["car"], "otobüs": ["bus"], "bisiklet": ["bicycle", "bike"], "uçak": ["airplane", "plane"],

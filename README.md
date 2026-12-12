@@ -4,7 +4,7 @@
 
 Çocuklar nesneleri, renkleri, şekilleri ve hayvanları tanır; "Topu al ve sepete koy" gibi yönergeleri dinleyip 3D nesnelerle (fare, dokunma, klavye, kamera ile el takibi veya VR'da gerçek ellerle) uygular. Öğretmenler kod yazmadan etkinlik hazırlar, ücretsiz 3D modeller bulur, fotoğraflarla sisteme yeni nesneler öğretir.
 
-> **Durum:** Aşama 1 tamam (öğretmen denemesi bekleniyor), Aşama 2 yerelde çalışıyor (hesaplar, katalog, panel, çevrimdışı), Aşama 3 yerelde çalışıyor (cihazda nesne tanıma, “Kameraya göster”, öğretmen fotoğrafla tanıma; telefon/Quest ölçümleri bekleniyor). Çalıştırmak için: [web/README.md](web/README.md) · [api/README.md](api/README.md)
+> **Durum:** Aşama 1 tamam (öğretmen denemesi bekleniyor), Aşama 2 yerelde çalışıyor (hesaplar, katalog, panel, çevrimdışı), Aşama 3 yerelde çalışıyor (cihazda nesne tanıma, “Kameraya göster”, öğretmen fotoğrafla tanıma; telefon/Quest ölçümleri bekleniyor), Aşama 4 yerelde çalışıyor (açık lisanslı fotoğraf toplama, otomatik eleme, Mac işçisi, öğretmen onay ızgarası). Çalıştırmak için: [web/README.md](web/README.md) · [api/README.md](api/README.md)
 
 ## İlkeler
 

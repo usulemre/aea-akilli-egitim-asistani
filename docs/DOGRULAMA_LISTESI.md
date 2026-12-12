@@ -16,3 +16,10 @@ Planlama sırasında ikincil kaynaklardan gelen veya gerçek cihaz gerektiren ma
 | D10 | 🥽 Quest Browser: çimdikle DOM tıklama/sürükleme, Türkçe `speechSynthesis`, WebGPU, HTML-in-Canvas, WebXR silindir katmanı | VR mimarisi (1A/1B/1C) | 6 | https://developers.meta.com/horizon/documentation/web/browser-specs/ |
 | D11 | KVKK yurt dışı aktarım (md. 9) ve VERBİS — hukuki görüş | Sunucu konumu kararı | 2 (yayın öncesi) | https://www.kvkk.gov.tr |
 | D12 | Meta Quest yaş politikasının Türkiye'de geçerli hali | VR kullanım kapsamı | 6 | https://www.meta.com/help/quest/734738691458324/ |
+
+## Sonuçlar (12.12.2026)
+
+- **D5 Openverse:** Anonim erişime izin var ("anonim istekler çoğu kullanıcı için yeterli"). Kayıt için e-posta gerekiyor; hesap açılmadı. Sayısal anonim limitler herkese açık belgelenmemiş. Kullanım koşulları kazımayı ve limitleri aşmayı yasaklıyor; arama ucu "toplu indirme için değil". AEA bu yüzden küçük sayfalar (20), en çok 3 sayfa ve istekler arasında bekleme kullanıyor. Kaynak: api.openverse.org/v1/schema, docs.openverse.org/terms_of_service.html
+- **D6 Open Images V7:** Etiketler CC BY 4.0. Görüntüler kaynakta CC BY 2.0 olarak listelenmiş, ancak Google görüntü lisanslarını doğrulamıyor ("her görüntünün lisansını kendiniz doğrulayın"). Görüntü üst veri CSV'sinde `License`, `Author` ve `OriginalLandingURL` var. AEA bunları her fotoğrafın lisans kanıtı olarak saklıyor; son karar insan onayında. Kaynak: storage.googleapis.com/openimages/web/factsfigures_v7.html
+- **Wikimedia Commons:** Tanıtıcı User-Agent zorunlu (ad/sürüm + iletişim). `extmetadata`'da `LicenseShortName`, `LicenseUrl`, `Artist`, `AttributionRequired` ve `Restrictions` var; çok lisanslı dosyalarda bu alanlar güvenilir değil. Kaynak: foundation.wikimedia.org/wiki/Policy:User-Agent_policy, mediawiki.org/wiki/Extension:CommonsMetadata
+- **Not:** Flickr CDN, User-Agent'ında `python-httpx` geçen istekleri 502 ile reddediyor. AEA yalnız kendi uygulama adını gönderiyor.

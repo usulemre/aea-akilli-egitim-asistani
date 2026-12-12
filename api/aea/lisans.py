@@ -61,3 +61,48 @@ def atif_metni(baslik: str, yazar: str | None, lisans: str, kaynak_url: str, kay
     if karar(lisans) != "atif_gerekli":
         return None
     return f"“{baslik}” – {yazar or 'bilinmeyen yazar'} ({kaynak_adi}: {kaynak_url}), {normallestir(lisans) or lisans}"
+
+
+# --- Fotoğraf lisansları (Aşama 4) ---------------------------------------------------------------
+# Fotoğraf kaynakları lisansı farklı biçimlerde verir: Openverse kısa kod + sürüm ("by", "2.0"),
+# Commons kısa ad ("CC BY-SA 4.0", "Public domain"), Open Images URL (".../licenses/by/2.0/").
+# Hepsi tek biçime çevrilir; izin listesi: CC0, PDM, CC-BY, CC-BY-SA. Geri kalan her şey reddedilir.
+
+_CC_URL = re.compile(r"creativecommons\.org/(?:licenses/(by(?:-sa)?|by-nc[a-z-]*|by-nd[a-z-]*)/(\d\.\d)|publicdomain/(zero|mark)/(\d\.\d))", re.I)
+_CC_AD = re.compile(r"^cc[\s-]?(by(?:-sa)?|0|zero)(?:[\s-](\d\.\d))?(?:[\s-][a-z]{2,3})?$", re.I)
+
+
+def foto_lisansi(ham: str | None, surum: str | None = None) -> tuple[str | None, Karar]:
+    """(normal ad, karar). Tanınmayan, NC/ND ya da GFDL gibi lisanslar kabul edilmez."""
+    if not ham:
+        return None, "belirsiz"
+    s = ham.strip()
+    if karar(s) == "uygun_degil":
+        return s, "uygun_degil"
+    m = _CC_URL.search(s)
+    if m:
+        if m.group(3) == "zero":
+            return "CC0-1.0", "uygun"
+        if m.group(3) == "mark":
+            return "PDM", "uygun"
+        tur, ver = m.group(1).lower(), m.group(2)
+        if tur not in ("by", "by-sa"):
+            return s, "uygun_degil"
+        return f"CC-{tur.upper()}-{ver}", "atif_gerekli"
+    k = s.lower()
+    if k in ("cc0", "cc0-1.0", "cc-zero"):
+        return "CC0-1.0", "uygun"
+    if k in ("pdm", "public domain", "public-domain", "publicdomain", "public domain mark"):
+        return "PDM", "uygun"
+    if k in ("by", "by-sa") and surum and re.fullmatch(r"\d\.\d", surum):
+        return f"CC-{k.upper()}-{surum}", "atif_gerekli"
+    m = _CC_AD.match(k.replace("_", " "))
+    if m:
+        tur = m.group(1).lower()
+        if tur in ("0", "zero"):
+            return "CC0-1.0", "uygun"
+        ver = m.group(2) or surum
+        if not ver:
+            return s, "belirsiz"
+        return f"CC-{tur.upper()}-{ver}", "atif_gerekli"
+    return s, "belirsiz"

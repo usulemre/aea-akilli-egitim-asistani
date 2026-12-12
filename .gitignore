@@ -39,3 +39,6 @@ api/depo/
 
 # Yapay zekâ dosyaları (npm run yz-hazirla üretir)
 web/public/modeller/
+api/foto_depo/
+isci/.modeller/
+isci/.venv/

@@ -28,3 +28,20 @@ ARACLAR_KLASORU = KOK.parent / "araclar"
 MAKS_GLB_BAYT = 1_000_000
 MAKS_UCGEN = 20_000
 MAKS_INDIRME_BAYT = 80_000_000
+
+# Toplanan fotoğraflar: herkese açık /depo'dan AYRI, yalnız yetkili uçtan sunulur. Kullanıcılara dağıtılmaz.
+FOTO_DEPO = Path(os.environ.get("AEA_FOTO_DEPO", KOK / "foto_depo"))
+# Fotoğraf indirmeye izin verilen sunucular (API'lerin verdiği adreslerin barındığı yerler).
+IZINLI_FOTO_SUNUCULARI = {
+    "live.staticflickr.com",
+    "upload.wikimedia.org",
+    "thumb.wikimedia.org",
+    "api.openverse.org",  # yalnız /v1/images/<kimlik>/thumb/ (Openverse'in resmî küçük görsel ucu)
+    "s3.amazonaws.com",  # Open Images (CVDF kopyası, yalnız /open-images-dataset/ yolu)
+}
+MAKS_FOTO_BAYT = 15_000_000
+FOTO_UZUN_KENAR = 1024
+FOTO_EN_KISA_KENAR = 224
+
+# Mac işçisinin API anahtarının SHA-256 özeti (anahtarın kendisi sunucuda tutulmaz).
+ISCI_ANAHTAR_OZETI = os.environ.get("AEA_ISCI_ANAHTAR_OZETI", "")

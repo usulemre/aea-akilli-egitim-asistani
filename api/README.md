@@ -39,3 +39,27 @@ uv run pytest                                     # testler (ayrı aea_test veri
 Kaynaklar: **Poly Haven** (CC0; User-Agent + "Powered by Poly Haven" koşulu, bkz. #52). Poly Pizza ve Sketchfab sonraki adımda.
 
 Not: Plan KTX2 doku diyordu; KTX2 için `toktx` ikili dosyası gerekiyor. Şimdilik WebP kullanılıyor (Three.js `EXT_texture_webp` destekler); KTX2 VR performans testinde (Aşama 6) yeniden değerlendirilecek.
+
+## Fotoğraf toplama hattı (Aşama 4)
+
+`foto_topla` işi API işçisinde, `foto_analiz` işi Mac işçisinde ([../isci](../isci/README.md)) çalışır.
+
+1. **Arama** (yalnız resmî API ve veri seti dosyaları, kazıma yok):
+   - **Openverse:** anonim erişim; `license=cc0,pdm,by,by-sa`, `category=photograph`, 20'lik sayfalar, istekler arasında 1 sn bekleme.
+   - **Wikimedia Commons:** `extmetadata` ile her dosyanın lisansı; tanıtıcı User-Agent.
+   - **Open Images V7:** yalnız doğrulama alt kümesi (~40 MB CSV, ilk kullanımda iner). Hazır kutular var, kalabalık ve çizim kutuları atlanır.
+2. **Lisans** (`lisans.foto_lisansi`): yalnız CC0, PDM, CC-BY ve CC-BY-SA kabul edilir (sürümlü). NC, ND, GFDL, sürümsüz "CC BY" ve tanınmayan her şey elenir. Commons'ta `personality` (kişilik hakkı) kısıtlı dosyalar da elenir. Her fotoğrafın ham lisans alanları, kaynak sayfası, indirme adresi ve alınma zamanı `lisans_kaniti` sütununda saklanır.
+3. **İndirme:**
+   - Yalnız izinli sunuculardan (`IZINLI_FOTO_SUNUCULARI`), HTTPS ile. Yönlendirme izlenmez. En çok 15 MB.
+   - Pillow içeriğe bakarak açar (yalnız JPEG, PNG, WebP). Sıkıştırma bombası sınırı var.
+   - EXIF ve GPS dahil tüm üst veri atılır. Fotoğraf en çok 1024 px JPEG olarak yeniden kodlanır; 224 px'ten küçükleri elenir.
+4. **Depolama:** `foto_depo/` herkese açık `/depo`'dan **ayrıdır**. Fotoğraflar yalnız öğretmen oturumuyla (`/api/fotograflar/{id}/dosya`) ya da işçi anahtarıyla okunur ve **öğrencilere dağıtılmaz**.
+5. **Analiz** (Mac) ve **otomatik karar** (sunucu, `rotalar/fotograf.py` → `ESIK`). Elenme nedenleri: yüz ≥0,85, belirgin bulanık, CLIP alakası <0,5, nesne bulunamadı, nesne görüntünün %2'sinden küçük, kopya (çok kırpımlı pHash ≤12).
+6. **Öğretmen onayı:** panel > Fotoğraflar. Onaylama, reddetme, kutu çizme, toplu onay. Onaylananlardan tarayıcıda K2 tanıma örneği üretilir; sunucuya yalnız gömme vektörü gider.
+
+```bash
+uv run python -m aea.yonet foto-kararlari-yenile   # eşik değişince otomatik kararları yeniden hesapla
+uv run python -m aea.lisans_denetim 200 > denetim.csv   # elle lisans denetimi için rastgele 200 fotoğraf
+```
+
+İşçi anahtarı: sunucuda yalnız SHA-256 özeti (`AEA_ISCI_ANAHTAR_OZETI`) tutulur. Tanımlı değilse işçi uçları kapalıdır (503).

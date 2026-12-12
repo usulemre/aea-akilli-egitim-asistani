@@ -68,3 +68,19 @@
 .p-liste li.p-satir { margin-top: 0; flex-wrap: nowrap; }
 .p-liste li.p-satir > button:first-child { flex: 1; }
 .p-liste .p-dugme { width: auto; }
+.foto-kaynaklar { border: 1px solid #e3e9ed; border-radius: 8px; margin: 10px 0; padding: 8px 12px; display: grid; gap: 4px; font-size: 14px; }
+.foto-kaynaklar legend { font-size: 13px; opacity: 0.75; }
+.foto-kaynaklar label { display: flex; gap: 6px; align-items: center; }
+.foto-kart figcaption { display: grid; gap: 4px; }
+.foto-kart figcaption > small { display: block; }
+.alt-sekmeler { margin: 10px 0; flex-wrap: wrap; }
+.foto-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
+.foto-kart { margin: 0; border: 1px solid #e3e9ed; border-radius: 10px; padding: 8px; display: grid; gap: 6px; align-content: start; }
+.foto-kart.yuz-uyari { border-color: #f2a33a; }
+.foto-alan { position: relative; line-height: 0; border-radius: 8px; overflow: hidden; background: #f4f6f8; touch-action: none; }
+.foto-alan img { width: 100%; height: auto; display: block; user-select: none; }
+.foto-alan.duzenle { cursor: crosshair; outline: 3px solid #1a73e8; }
+.foto-kutu { position: absolute; border: 3px solid #ffeb3b; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; pointer-events: none; }
+.foto-ust { margin-top: 0; justify-content: space-between; }
+.foto-yazar { font-size: 12px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foto-red { font-size: 13px; color: #9b1c15; }

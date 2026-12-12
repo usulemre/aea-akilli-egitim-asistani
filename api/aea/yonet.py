@@ -37,6 +37,7 @@ def main() -> None:
     e = alt.add_parser("etkinlikleri-yukle")
     e.add_argument("klasor", type=Path)
     alt.add_parser("gelistirme-tohumu")
+    alt.add_parser("foto-kararlari-yenile", help="eşik değişince otomatik fotoğraf kararlarını yeniden hesapla")
     a = p.parse_args()
     try:
         with baglanti() as b:
@@ -63,6 +64,10 @@ def main() -> None:
                     )
                     print("Yüklendi:", et.id)
                 b.commit()
+            elif a.komut == "foto-kararlari-yenile":
+                from .rotalar.fotograf import kararlari_yenile
+
+                print("Yeni kararlar:", kararlari_yenile())
             elif a.komut == "gelistirme-tohumu":
                 if os.environ.get("AEA_GELISTIRME") != "1":
                     sys.exit("Yalnız yerel geliştirmede (AEA_GELISTIRME=1) çalışır")

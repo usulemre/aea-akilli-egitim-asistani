@@ -7,15 +7,20 @@ import traceback
 from psycopg.types.json import Jsonb
 
 from .db import baglanti, havuz_kapat
+from .fotograf_topla import topla
 from .iceaktar import IceAktarmaHatasi, polyhaven_ice_aktar
 
 log = logging.getLogger("aea.isci")
 MAKS_DENEME = 3
+# Bu işçinin aldığı iş türleri. 'foto_analiz' Mac işçisinindir (API üzerinden alır).
+TURLER = ["nesne_ice_aktar", "foto_topla"]
 
 
 def _calistir(tur: str, veri: dict, olusturan: int | None) -> dict:
     if tur == "nesne_ice_aktar" and veri.get("kaynak") == "polyhaven":
         return polyhaven_ice_aktar(veri["kaynak_id"], veri["ad_tr"], veri["kategori"], olusturan)
+    if tur == "foto_topla":
+        return topla(veri["ad_tr"], veri["kaynaklar"], veri["adet"], olusturan)
     raise IceAktarmaHatasi(f"Bilinmeyen iş türü: {tur}/{veri.get('kaynak')}")
 
 
@@ -23,9 +28,10 @@ def bir_is_isle() -> bool:
     with baglanti() as b:
         i = b.execute(
             """UPDATE isler SET durum = 'calisiyor', deneme = deneme + 1, guncelleme = now()
-               WHERE id = (SELECT id FROM isler WHERE durum = 'bekliyor' ORDER BY olusturma
+               WHERE id = (SELECT id FROM isler WHERE durum = 'bekliyor' AND tur = ANY(%s) ORDER BY olusturma
                            FOR UPDATE SKIP LOCKED LIMIT 1)
-               RETURNING id, tur, veri, deneme, olusturan"""
+               RETURNING id, tur, veri, deneme, olusturan""",
+            (TURLER,),
         ).fetchone()
         b.commit()
     if not i:
