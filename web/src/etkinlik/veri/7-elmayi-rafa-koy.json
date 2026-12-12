@@ -1,0 +1,21 @@
+{
+  "surum": 0,
+  "id": "elmayi-rafa-koy",
+  "baslik": "Elmayı rafa koy",
+  "simge": "🍎",
+  "sablon": "tasi",
+  "yonerge": "Kırmızı elmayı rafa koy.",
+  "nesneler": [
+    { "id": "elma-k", "tur": "elma", "renk": "kirmizi", "konum": [-2.0, 1.0] },
+    { "id": "muz-s", "tur": "muz", "renk": "sari", "konum": [1.6, 1.1] }
+  ],
+  "kaplar": [
+    { "id": "raf", "tur": "raf", "konum": [0.0, -1.55] }
+  ],
+  "hedef": { "nesne": "elma-k", "kap": "raf" },
+  "geri_bildirim": {
+    "dogru": "Harika! Elmayı rafa koydun.",
+    "yanlis": "Bu elma değil. Kırmızı elmayı bulalım."
+  },
+  "zorluk": { "miknatis": true, "ipucu_sn": 20 }
+}

@@ -12,6 +12,8 @@ const KINEMATIK = 2;
 
 /** Tutulan nesnenin masadan yüksekliği. Kapların sensörlerinin üstünde kalır. */
 export const TUTMA_Y = 1.15;
+/** Üst üste koyma tabanının üst yüzü. */
+export const TABAN_Y = 0.06;
 const MASA_X = 3.6;
 const MASA_Z = 2.1;
 
@@ -22,13 +24,15 @@ interface Govde {
   hedef: { x: number; y: number; z: number } | null;
   /** Hedefe varınca serbest bırakılsın mı (kaba yerleştirme). */
   varincaBirak: boolean;
+  /** Hedefe varınca gidilecek ikinci hedef (yığına koyarken: önce üstüne, sonra aşağı). */
+  sonraki: { x: number; y: number; z: number } | null;
 }
 
 const govdeler = new Map<string, Govde>();
 const kaplar = new Map<string, { x: number; z: number }>();
 
 export function govdeKaydet(id: string, rb: RapierRigidBody, baslangic: { x: number; y: number; z: number }) {
-  govdeler.set(id, { rb, baslangic, hedef: null, varincaBirak: false });
+  govdeler.set(id, { rb, baslangic, hedef: null, varincaBirak: false, sonraki: null });
 }
 export function govdeSil(id: string) {
   govdeler.delete(id);
@@ -55,7 +59,19 @@ export function kaldir(id: string) {
   g.rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
   g.rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
   g.rb.setBodyType(KINEMATIK, true);
+  // Düz duruşa getir: devrilmiş levha deliğe takılmasın, küp yığına düz otursun.
+  g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
   g.hedef = { x: p.x, y: TUTMA_Y, z: p.z };
+  g.varincaBirak = false;
+  g.sonraki = null;
+}
+
+/** Yığına koy: nesne önce yığının üstüne süzülür, sonra yerine iner ve orada sabit kalır (kinematik). */
+export function yigaKoy(id: string, x: number, z: number, y: number) {
+  const g = govdeler.get(id);
+  if (!g) return;
+  g.hedef = { x, y: Math.max(TUTMA_Y, y + 0.6), z };
+  g.sonraki = { x, y, z };
   g.varincaBirak = false;
 }
 
@@ -93,6 +109,7 @@ export function geriGonder(id: string) {
   if (!g) return;
   g.hedef = null;
   g.varincaBirak = false;
+  g.sonraki = null;
   g.rb.setBodyType(DINAMIK, true);
   g.rb.setTranslation({ x: g.baslangic.x, y: g.baslangic.y + 0.4, z: g.baslangic.z }, true);
   g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
@@ -146,6 +163,10 @@ export function adim(dt: number) {
         z: p.z + (g.hedef.z - p.z) * kxz,
       };
       g.rb.setNextKinematicTranslation(yeni);
+      if (g.sonraki && Math.hypot(g.hedef.x - p.x, g.hedef.y - p.y, g.hedef.z - p.z) < 0.05) {
+        g.hedef = g.sonraki;
+        g.sonraki = null;
+      }
       if (g.varincaBirak && Math.hypot(g.hedef.x - p.x, g.hedef.y - p.y, g.hedef.z - p.z) < 0.05) {
         serbestBirak(g);
       }

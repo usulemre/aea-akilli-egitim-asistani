@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { hedefNesneMi, nesneAdi, type Etkinlik, type Nesne } from '../etkinlik/sema';
+import { hedefNesneMi, kabaUygun, nesneAdi, type Etkinlik, type Kap, type Nesne } from '../etkinlik/sema';
 import { efekt, konus } from '../ses/ses';
 import * as fizik from './fizik';
 import type { Girdi } from '../ilerleme/kayit';
@@ -8,6 +8,9 @@ import type { Girdi } from '../ilerleme/kayit';
  * Etkinlik motoru: girdi olaylarını (işaret / tut / bırak / seç) kurallara göre değerlendirir.
  * Girdi türünden bağımsızdır; fare, dokunma, klavye ve ileride el takibi aynı metotları çağırır.
  */
+
+/** Küpün yarı boyu (sahne/modeller.tsx: 0,5 birimlik küp). */
+const KUP = 0.25;
 
 export type MesajTuru = 'dogru' | 'ara_dogru' | 'yanlis' | 'ipucu';
 
@@ -173,8 +176,44 @@ export class Oyun {
   birak(kapId: string | null) {
     const id = this.durum.tutulan;
     if (!id) return;
-    fizik.birak(id, kapId);
+    const kap = kapId ? this.kap(kapId) : undefined;
+    const n = this.nesne(id)!;
     this.guncelle({ tutulan: null, kapOdak: null });
+    // Delik: yanlış biçim delikten geçmez → nesne yerine döner (içine düşüp kaybolmasın).
+    if (kap?.tur === 'delik' && !kabaUygun(this.etkinlik, n, kap)) {
+      // Nesne bir an deliğin/tabanın üstünde durur ("olmadı"), sonra yerine döner.
+      this.yanlis();
+      this.sonra(700, () => this.durum.tutulan !== id && fizik.geriGonder(id));
+      return;
+    }
+    // Taban: doğru küp yığının tepesine oturur ve orada sabit kalır (kule devrilmez); yanlışsa geri döner.
+    if (kap?.tur === 'taban') {
+      if (!kabaUygun(this.etkinlik, n, kap)) {
+        this.yanlis();
+        this.sonra(700, () => this.durum.tutulan !== id && fizik.geriGonder(id));
+        return;
+      }
+      const kat = Object.values(this.durum.yerlesen).filter((k) => k === kap.id).length;
+      fizik.yigaKoy(id, kap.konum[0], kap.konum[1], fizik.TABAN_Y + KUP + kat * KUP * 2);
+      this.yerlestir(id, kap.id);
+      return;
+    }
+    fizik.birak(id, kapId);
+  }
+
+  kap(id: string): Kap | undefined {
+    return this.etkinlik.kaplar.find((k) => k.id === id);
+  }
+
+  private yanlis() {
+    this.guncelle({ yanlisSayisi: this.durum.yanlisSayisi + 1 });
+    this.bildir('yanlis', this.etkinlik.geri_bildirim.yanlis);
+  }
+
+  private yerlestir(nesneId: string, kapId: string) {
+    this.guncelle({ yerlesen: { ...this.durum.yerlesen, [nesneId]: kapId }, odak: null });
+    if (this.kalanHedefler().length === 0) this.bitir();
+    else this.bildir('ara_dogru', this.etkinlik.geri_bildirim.ara_dogru ?? 'Evet!');
   }
 
   /** El/imleç: tutulan nesnenin altındaki kabı vurgula (bırakınca nereye düşeceği görünsün). */
@@ -203,15 +242,12 @@ export class Oyun {
   kabaGirdi(nesneId: string, kapId: string) {
     if (this.durum.bitti || this.durum.tutulan === nesneId || nesneId in this.durum.yerlesen) return;
     const n = this.nesne(nesneId);
-    if (!n) return;
-    const dogruKap = this.etkinlik.hedef.kap === kapId;
-    if (dogruKap && hedefNesneMi(this.etkinlik, n)) {
-      this.guncelle({ yerlesen: { ...this.durum.yerlesen, [nesneId]: kapId }, odak: null });
-      if (this.kalanHedefler().length === 0) this.bitir();
-      else this.bildir('ara_dogru', this.etkinlik.geri_bildirim.ara_dogru ?? 'Evet!');
+    const kap = this.kap(kapId);
+    if (!n || !kap) return;
+    if (kabaUygun(this.etkinlik, n, kap)) {
+      this.yerlestir(nesneId, kapId);
     } else {
-      this.guncelle({ yanlisSayisi: this.durum.yanlisSayisi + 1 });
-      this.bildir('yanlis', this.etkinlik.geri_bildirim.yanlis);
+      this.yanlis();
       this.sonra(900, () => fizik.geriGonder(nesneId));
     }
   }

@@ -102,10 +102,10 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 
 **Başarı kriterleri**
 - [x] Hareket mantığı birim testleri (6/6, `npm run test:el`)
-- [x] Sahne + el modeli M2'de ≥30 fps — 60 fps, model 11,4 ms/kare (el görünmezken; elli ölçüm aşağıda)
+- [x] Sahne + el modeli M2'de ≥30 fps — el görünmezken 60 fps / 11,4 ms; gerçek elle oynarken 51 fps / 18 ms
 - [x] "Topu sepete koy" ve "Kırmızıları kutuya koy" yalnız el olaylarıyla tamamlanıyor (çimdik ve bekleyerek)
 - [ ] Gerçek elle 20 denemede tut-bırak isabeti ≥%90, istemeden bırakma <%10 (kullanıcı ölçecek)
-- [ ] Masaüstü 3D sınıf
+- [x] Masaüstü 3D sınıf (#65): delikli şekil kutusu (`delik`), üst üste koyma (`ust_uste`, taban), raf, sınıf ortamı; 3 örnek etkinlik. Öğretmen panelinden bu şablonlarla oluşturma Aşama 8'deki kodsuz oluşturucuda
 
 ## Aşama 6 – VR sanal ekran
 **Kapsam**

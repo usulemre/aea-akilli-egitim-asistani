@@ -8,6 +8,7 @@ import { useDurum, type Oyun } from '../oyun/oyun';
 import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
+import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli } from './Kaplar';
 
 const MIKNATIS_YARICAP = 1.5;
 const NORMAL_YARICAP = 0.75;
@@ -39,6 +40,7 @@ export function Sahne({ oyun, hazir, el = false }: { oyun: Oyun; hazir: () => vo
         <FizikAdimi />
         {el && <ElSurucu oyun={oyun} />}
         <HazirBildir hazir={hazir} />
+        <SinifOrtami />
         <Masa />
         {oyun.etkinlik.kaplar.map((k) => (
           <KapModeli key={k.id} kap={k} oyun={oyun} />
@@ -104,18 +106,21 @@ function Halka({
   renk,
   nabiz,
   yaricap = 0.56,
+  y = 0.015,
 }: {
   hedef: () => { x: number; z: number } | null;
   renk: string;
   nabiz: boolean;
   yaricap?: number;
+  /** Halkanın yüksekliği (kutu kapağı, raf ya da taban üstünde). */
+  y?: number;
 }) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const m = ref.current;
     const p = hedef();
     if (!m || !p) return;
-    m.position.set(p.x, 0.015, p.z);
+    m.position.set(p.x, y, p.z);
     const s = nabiz ? 1 + Math.sin(clock.elapsedTime * 6) * 0.12 : 1;
     m.scale.setScalar(s);
   });
@@ -222,6 +227,25 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
 // ---------------------------------------------------------------------------
 
 function KapModeli({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
+  const odakta = useDurum(oyun, (d) => d.kapOdak === kap.id);
+  const [x, z] = kap.konum;
+  if (kap.tur === 'sepet' || kap.tur === 'kutu') return <SepetKutu kap={kap} oyun={oyun} />;
+  const [model, y, r] =
+    kap.tur === 'delik'
+      ? [<DelikModeli kap={kap} oyun={oyun} />, 0.61, 0.62]
+      : kap.tur === 'taban'
+        ? [<TabanModeli kap={kap} />, 0.07, 0.62]
+        : [<RafModeli kap={kap} oyun={oyun} />, RAF_Y + 0.01, 1.05];
+  return (
+    <>
+      {model}
+      {odakta && <Halka hedef={() => ({ x, z })} renk="#1a73e8" nabiz yaricap={r} y={y} />}
+    </>
+  );
+}
+
+/** Sepet ve kutu: içine düşülen kaplar. */
+function SepetKutu({ kap, oyun }: { kap: Kap; oyun: Oyun }) {
   const [x, z] = kap.konum;
   const odakta = useDurum(oyun, (d) => d.kapOdak === kap.id);
 

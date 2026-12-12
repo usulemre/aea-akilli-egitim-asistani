@@ -6,7 +6,9 @@ from pydantic import BaseModel, Field, model_validator
 
 Renk = Literal["kirmizi", "mavi", "sari", "yesil", "mor", "turuncu"]
 NesneTuru = Literal["elma", "muz", "top", "kalem", "kup", "ucgen", "kare", "daire"]
-KapTuru = Literal["sepet", "kutu"]
+KapTuru = Literal["sepet", "kutu", "raf", "delik", "taban"]
+DelikSekli = Literal["ucgen", "kare", "daire"]
+OZEL_KAPLAR = {"delik": "delik", "taban": "ust_uste"}  # kap türü → yalnız kullanılabildiği şablon
 Kimlik = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,59}$")
 
 
@@ -22,6 +24,13 @@ class Kap(BaseModel, extra="forbid"):
     tur: KapTuru
     renk: Renk | None = None
     konum: tuple[float, float]
+    sekil: DelikSekli | None = None
+
+    @model_validator(mode="after")
+    def _sekil(self) -> "Kap":
+        if (self.tur == "delik") != (self.sekil is not None):
+            raise ValueError(f"{self.id}: sekil yalnız delikte ve delikte zorunlu")
+        return self
 
 
 class Kural(BaseModel, extra="forbid"):
@@ -57,7 +66,7 @@ class Etkinlik(BaseModel, extra="forbid"):
     id: str = Kimlik
     baslik: str = Field(min_length=1, max_length=80)
     simge: str = Field(min_length=1, max_length=8)
-    sablon: Literal["bul", "tasi", "siniflandir", "goster"]
+    sablon: Literal["bul", "tasi", "siniflandir", "goster", "delik", "ust_uste"]
     yonerge: str = Field(min_length=1, max_length=200)
     nesneler: list[Nesne] = Field(max_length=12)
     kaplar: list[Kap] = Field(max_length=4)
@@ -73,7 +82,19 @@ class Etkinlik(BaseModel, extra="forbid"):
         for n in self.nesneler:
             if not (-3.6 <= n.konum[0] <= 3.6 and -2.1 <= n.konum[1] <= 2.1):
                 raise ValueError(f"{n.id} masanın dışında")
+        for k in self.kaplar:
+            if not (-3.6 <= k.konum[0] <= 3.6 and -2.1 <= k.konum[1] <= 2.1):
+                raise ValueError(f"{k.id} masanın dışında")
+            if k.tur in OZEL_KAPLAR and OZEL_KAPLAR[k.tur] != self.sablon:
+                raise ValueError(f"{k.tur} kabı yalnız {OZEL_KAPLAR[k.tur]} şablonunda kullanılır")
         h = self.hedef
+        if self.sablon == "delik":
+            if h.nesne or h.kural or h.kap or h.goster:
+                raise ValueError("Delikten geçir şablonunda hedef boş olmalı")
+            sekiller = {k.sekil for k in self.kaplar}
+            if not self.nesneler or any(n.tur not in sekiller for n in self.nesneler):
+                raise ValueError("Delikten geçir: her nesnenin biçimine uyan bir delik olmalı")
+            return self
         if self.sablon == "goster":
             if h.goster is None or h.nesne or h.kural or h.kap:
                 raise ValueError("Göster şablonunda yalnız hedef.goster olmalı")
@@ -92,8 +113,12 @@ class Etkinlik(BaseModel, extra="forbid"):
         else:
             if h.kap is None or h.kap not in {k.id for k in self.kaplar}:
                 raise ValueError("Taşı/sınıflandır şablonunda geçerli bir hedef kap gerekli")
-        if h.kural is not None:
-            uyan = [n for n in self.nesneler if (h.kural.tur in (None, n.tur)) and (h.kural.renk in (None, n.renk))]
-            if not uyan:
-                raise ValueError("Kurala uyan hiç nesne yok")
+        uyan = [n for n in self.nesneler if n.id == h.nesne or (h.kural is not None and h.kural.tur in (None, n.tur) and h.kural.renk in (None, n.renk))]
+        if not uyan:
+            raise ValueError("Kurala uyan hiç nesne yok")
+        if self.sablon == "ust_uste":
+            if next(k for k in self.kaplar if k.id == h.kap).tur != "taban":
+                raise ValueError("Üst üste koy şablonunda hedef kap bir taban olmalı")
+            if any(n.tur != "kup" for n in uyan):
+                raise ValueError("Üst üste yalnız küpler konabilir")
         return self

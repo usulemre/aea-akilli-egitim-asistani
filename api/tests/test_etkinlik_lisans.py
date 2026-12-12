@@ -97,3 +97,26 @@ def test_goster_etkinligi_gecerli_ve_tanima_ornekleri(ogretmen, istemci):
     assert ogretmen.get("/api/manifest").json()["tanima"] is None
     assert istemci.post("/api/tanima", json={"ad": "x", "model": "a@b", "gommeler": [birim]}).status_code in (401, 403)
     assert ogretmen.delete("/api/tanima/silgi").json() == {"silinen": 2}
+
+
+@pytest.mark.parametrize(
+    "dosya,bozma,mesaj",
+    [
+        ("5-sekilleri-deliklere-koy.json", lambda e: e["kaplar"][0].pop("sekil"), "sekil"),
+        ("5-sekilleri-deliklere-koy.json", lambda e: e["kaplar"].pop(0), "uyan bir delik"),
+        ("5-sekilleri-deliklere-koy.json", lambda e: e.__setitem__("hedef", {"kap": "delik-kare"}), "hedef boş"),
+        ("6-kupleri-ust-uste-koy.json", lambda e: e["hedef"].__setitem__("kural", {"renk": "yesil"}), "küpler"),
+        ("6-kupleri-ust-uste-koy.json", lambda e: e.__setitem__("sablon", "tasi"), "taban kabı yalnız"),
+        ("2-topu-sepete-koy.json", lambda e: e["kaplar"][0].__setitem__("sekil", "kare"), "sekil"),
+    ],
+)
+def test_masaustu_sinif_sablon_kurallari(dosya, bozma, mesaj):
+    from pydantic import ValidationError
+
+    from aea.etkinlik_sema import Etkinlik
+
+    e = copy.deepcopy(ORNEKLER[dosya])
+    Etkinlik.model_validate(e)
+    bozma(e)
+    with pytest.raises(ValidationError, match=mesaj):
+        Etkinlik.model_validate(e)

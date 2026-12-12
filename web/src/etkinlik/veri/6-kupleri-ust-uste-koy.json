@@ -1,0 +1,24 @@
+{
+  "surum": 0,
+  "id": "kupleri-ust-uste-koy",
+  "baslik": "Küpleri üst üste koy",
+  "simge": "🧱",
+  "sablon": "ust_uste",
+  "yonerge": "Küpleri üst üste koy, bir kule yap.",
+  "nesneler": [
+    { "id": "kup-k", "tur": "kup", "renk": "kirmizi", "konum": [-2.8, -0.8] },
+    { "id": "kup-m", "tur": "kup", "renk": "mavi", "konum": [-1.4, 0.9] },
+    { "id": "kup-s", "tur": "kup", "renk": "sari", "konum": [-0.4, -1.1] },
+    { "id": "top-y", "tur": "top", "renk": "yesil", "konum": [-2.6, 1.2] }
+  ],
+  "kaplar": [
+    { "id": "taban", "tur": "taban", "konum": [2.2, 0.0] }
+  ],
+  "hedef": { "kural": { "tur": "kup" }, "kap": "taban" },
+  "geri_bildirim": {
+    "dogru": "Harika! Kocaman bir kule yaptın.",
+    "yanlis": "Top kulede durmaz. Bir küp alalım.",
+    "ara_dogru": "Evet! Bir küp daha."
+  },
+  "zorluk": { "miknatis": true, "ipucu_sn": 20 }
+}
