@@ -10,6 +10,12 @@ import { algila, k0Hazirla } from './k0';
 import { gomme, k2Hazirla, K2_MODEL, ortaKare, siniflandir, type Prototip } from './k2';
 import { cocoSinifi, COCO_TR } from './coco';
 import { baskinRenk } from './renk';
+import { sekilBul } from './sekil';
+import type { DelikSekli } from '../etkinlik/sema';
+
+/** Şekil hedefleri: K1 şekil analiziyle, öğretmeden tanınır (bkz. api/aea/bilinen.py SEKIL_ADLARI). */
+const SEKIL_ADLARI: Record<string, DelikSekli> = { üçgen: 'ucgen', kare: 'kare', daire: 'daire', yuvarlak: 'daire' };
+const SEKIL_TR: Record<DelikSekli, string> = { ucgen: 'üçgen', kare: 'kare', daire: 'daire' };
 
 export interface Hedef {
   nesne: string;
@@ -29,6 +35,7 @@ const yukseklik = (k: Kaynak) => (k instanceof HTMLVideoElement ? k.videoHeight 
 
 export class Tanici {
   readonly coco: string | undefined;
+  readonly sekil: DelikSekli | undefined;
   private readonly prototipler: Prototip[];
   private readonly hedefPrototip: boolean;
   private tuval = document.createElement('canvas');
@@ -38,13 +45,14 @@ export class Tanici {
     tumPrototipler: Prototip[],
   ) {
     this.coco = cocoSinifi(hedef.nesne);
+    this.sekil = SEKIL_ADLARI[hedef.nesne.trim().toLocaleLowerCase('tr')];
     this.prototipler = tumPrototipler;
     this.hedefPrototip = tumPrototipler.some((p) => p.ad === hedef.nesne.toLocaleLowerCase('tr'));
   }
 
   /** Bu hedef bu cihazda tanınabilir mi? (COCO'da var ya da öğretmen örnek eklemiş) */
   get taninabilir() {
-    return !!this.coco || this.hedefPrototip;
+    return !!this.sekil || !!this.coco || this.hedefPrototip;
   }
 
   async hazirla() {
@@ -61,9 +69,32 @@ export class Tanici {
     return baskinRenk(ctx.getImageData(0, 0, g, h));
   }
 
+  /** Şekil hedefi: çerçevenin ortası (~%80) 160 px'e küçültülür, renkli parçanın şekline bakılır. */
+  private sekilKaresi(k: Kaynak): KareSonucu {
+    const G = genislik(k), Y = yukseklik(k);
+    const bolge = { x: G * 0.1, y: Y * 0.1, g: G * 0.8, h: Y * 0.8 };
+    const olcek = 160 / Math.max(bolge.g, bolge.h);
+    const g = Math.round(bolge.g * olcek), h = Math.round(bolge.h * olcek);
+    this.tuval.width = g;
+    this.tuval.height = h;
+    const ctx = this.tuval.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(k, bolge.x, bolge.y, bolge.g, bolge.h, 0, 0, g, h);
+    const veri = ctx.getImageData(0, 0, g, h);
+    const r = sekilBul(veri, this.hedef.renk);
+    if (r.sekil === this.sekil) return { tur: 'dogru', yontem: `K1 şekil y${r.yuvarlaklik.toFixed(2)} d${r.doluluk.toFixed(2)}` };
+    if (r.sekil) return { tur: 'yanlis_nesne', gorulen: SEKIL_TR[r.sekil] };
+    // İstenen renkte parça yoksa: doğru şekil başka renkte mi gösteriliyor?
+    if (this.hedef.renk && (r.neden === 'renk_yok' || r.neden === 'kucuk')) {
+      const s = sekilBul(veri);
+      if (s.sekil === this.sekil && s.renk) return { tur: 'yanlis_renk', renk: s.renk };
+    }
+    return { tur: 'yok' };
+  }
+
   /** Tek kare analizi. */
   async kare(k: Kaynak): Promise<KareSonucu> {
     if (!genislik(k) || !yukseklik(k)) return { tur: 'yok' };
+    if (this.sekil) return this.sekilKaresi(k);
     const hedefAd = this.hedef.nesne.toLocaleLowerCase('tr');
     let kutu: { x: number; y: number; g: number; h: number } | null = null;
     let yontem = '';

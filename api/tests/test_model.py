@@ -41,6 +41,8 @@ def test_belirtme_hali():
 def test_bilinen_mi_karar_agaci():
     assert bilinen_mi("kırmızı elma", None)["yontem"] == "k0"  # COCO
     assert bilinen_mi("mor kalem", None)["durum"] == "yeni"
+    k = bilinen_mi("kırmızı üçgen", None)
+    assert (k["durum"], k["yontem"], k["nesne"], k["renk"]) == ("biliniyor", "k1", "üçgen", "kirmizi")  # şekil: eğitim yok
     yayinda = {"siniflar": ["kalem", "silgi"], "metrikler": {"siniflar": {"kalem": {"durum": "yesil"}, "silgi": {"durum": "sari"}}}}
     k = bilinen_mi("mor kalem", yayinda)
     assert (k["durum"], k["yontem"], k["renk"]) == ("biliniyor", "k2", "mor")  # iyi ölçülmüş sınıfta eğitim yok

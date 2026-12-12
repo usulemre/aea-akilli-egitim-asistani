@@ -52,7 +52,7 @@ Ayrıntılı gerekçeler: [PLAN.md](PLAN.md) · Pano: [AEA Yol Haritası](https:
 ## Aşama 3 – Yapay zekâ
 **Kapsam**
 - K0: MediaPipe nesne algılama (COCO)
-- K1: renk (HSV) ve şekil (OpenCV.js, ihtiyaç anında yüklenir)
+- K1: renk (HSV) ve şekil (saf JS: renk maskesi → dışbükey gövde → yuvarlaklık + dikdörtgen doluluğu; OpenCV.js gerekmedi)
 - K2: DINOv2-small ile prototip tabanlı yeni nesne tanıma (eğitimsiz)
 - "Kameraya göster" etkinliği; öğretmen "fotoğraf çek → tanı" akışı
 - Benchmark sayfası (fps, gecikme, bellek, model boyutu)

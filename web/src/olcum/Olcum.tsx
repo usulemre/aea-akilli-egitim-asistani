@@ -3,6 +3,10 @@ import { algila, k0Hazirla } from '../yz/k0';
 import { gomme, k2Hazirla, siniflandir, type Prototip } from '../yz/k2';
 import { cocoSinifi } from '../yz/coco';
 import { baskinRenk } from '../yz/renk';
+import { sekilBul } from '../yz/sekil';
+
+/** Şekil klasörleri (K1 şekil ölçümü): set/ucgen/…, set/kare/…, set/daire/… */
+const SEKIL_KLASOR: Record<string, 'ucgen' | 'kare' | 'daire'> = { ucgen: 'ucgen', üçgen: 'ucgen', kare: 'kare', daire: 'daire' };
 import { RENK_ADI, RENKLER, type Renk } from '../etkinlik/sema';
 import '../panel/panel.css';
 
@@ -143,8 +147,33 @@ export function Olcum() {
         yaz(`K1 renk doğruluğu: ${yuzde(d / renkOrnek.length)} · belirsiz: ${yuzde(belirsiz / renkOrnek.length)} (${renkOrnek.length} foto; ${RENKLER.map((r) => RENK_ADI[r]).join(', ')})`);
       }
 
+      // --- K1 şekil: klasör adı ucgen/kare/daire; fotoğrafın ortası (%80) 160 px'e küçültülür (Göster ekranıyla aynı) ---
+      const sekilOrnek = ornekler.filter((o) => SEKIL_KLASOR[o.sinif]);
+      if (sekilOrnek.length) {
+        let d = 0, belirsiz = 0;
+        const sureler: number[] = [], yanlislar: string[] = [], nedenler: Record<string, number> = {};
+        for (const o of sekilOrnek) {
+          const G = o.goruntu.width, Y = o.goruntu.height, olcek = 160 / Math.max(G, Y) / 0.8;
+          c.width = Math.round(G * 0.8 * olcek);
+          c.height = Math.round(Y * 0.8 * olcek);
+          const ctx = c.getContext('2d', { willReadFrequently: true })!;
+          ctx.drawImage(o.goruntu, G * 0.1, Y * 0.1, G * 0.8, Y * 0.8, 0, 0, c.width, c.height);
+          const t = performance.now();
+          const r = sekilBul(ctx.getImageData(0, 0, c.width, c.height));
+          sureler.push(performance.now() - t);
+          if (r.sekil === null) {
+            belirsiz++;
+            nedenler[r.neden ?? '?'] = (nedenler[r.neden ?? '?'] ?? 0) + 1;
+          } else if (r.sekil === SEKIL_KLASOR[o.sinif]) d++;
+          else yanlislar.push(`${o.ad} → ${r.sekil} (y${r.yuvarlaklik.toFixed(2)} d${r.doluluk.toFixed(2)})`);
+        }
+        const karar = sekilOrnek.length - belirsiz;
+        yaz(`K1 şekil: doğru ${yuzde(d / sekilOrnek.length)} · karar vermedi ${yuzde(belirsiz / sekilOrnek.length)} ${JSON.stringify(nedenler)} · karar verdiğinde doğru ${yuzde(d / Math.max(1, karar))} · ${ms(ort(sureler))}/foto (${sekilOrnek.length} foto)`);
+        if (yanlislar.length) yaz(`   Yanlışlar: ${yanlislar.join(' · ')}`);
+      }
+
       // --- K2: 1/5/20 fotoğrafla öğrenme eğrisi (eğitimsiz, prototip) ---
-      const k2Sinif = siniflar.filter((s) => !(RENKLER as readonly string[]).includes(s));
+      const k2Sinif = siniflar.filter((s) => !(RENKLER as readonly string[]).includes(s) && !SEKIL_KLASOR[s]);
       if (k2Sinif.length >= 2) {
         yaz(`K2 öğrenme eğrisi (${k2Sinif.length} sınıf; her sınıftan k foto öğret, kalanlarla sına; 5 farklı bölme ortalaması):`);
         for (const k of [1, 5, 10, 20]) {
@@ -224,7 +253,8 @@ export function Olcum() {
           <h1>Yapay zekâ ölçümü</h1>
           <p className="p-not">
             Bu cihazda modellerin hızını ve etiketli fotoğraflardaki doğruluğunu ölçer. Fotoğraflar bu sekmeden çıkmaz.
-            Klasör yapısı: <code>set/elma/1.jpg</code>, <code>set/kalem/…</code>; renk ölçümü için <code>set/kirmizi/…</code>.
+            Klasör yapısı: <code>set/elma/1.jpg</code>, <code>set/kalem/…</code>; renk ölçümü için <code>set/kirmizi/…</code>; şekil ölçümü
+            için <code>set/ucgen/…</code>, <code>set/kare/…</code>, <code>set/daire/…</code>.
           </p>
           <div className="p-satir">
             <label className="p-dugme ikincil">

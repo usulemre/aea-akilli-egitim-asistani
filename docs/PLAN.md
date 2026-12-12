@@ -73,7 +73,7 @@ Kısıtlar: ücretsiz/açık kaynak, Mac M2 16 GB ile geliştirme, kullanıcı b
 | Babylon.js | ❌ (alternatif) | Apache-2.0 ve güçlü bir seçenek, ama React entegrasyonu ve pmndrs XR/uikit ekosistemi için Three.js seçildi. İkisi birlikte kullanılmaz. |
 | Meta Immersive Web SDK (IWSDK) | 🔶 Aşama 6 başında 2 günlük deneme | MIT lisanslı, Three.js tabanlı; Havok fizik, tek/iki elle ve uzaktan tutma, uikit tabanlı uzamsal arayüz ve emülatör içeriyor ([Meta blog](https://developers.meta.com/vr/blog/immersive-web-sdk-1-0/)). Ancak React değil, ECS tabanlı ve kendi Three.js çatalını (super-three) istiyor. PC/tablet ile aynı kodu paylaşma avantajı R3F'te kalıyor. Deneme, VR tutma kalitesi R3F'te yetersiz kalırsa geçişi değerlendirmek için. |
 | TensorFlow.js | ❌ | MediaPipe + ONNX Runtime Web yeterli; üçüncü bir çalışma zamanı gereksiz. |
-| OpenCV.js | 🔶 sadece şekil etkinliğinde, ihtiyaç anında yüklenir | ~8 MB WASM. Renk analizi saf JS ile yapılır. |
+| OpenCV.js | ❌ (gerekmedi) | ~8 MB WASM. Renk ve şekil analizi saf JS ile yapıldı (web/src/yz/sekil.ts, kare başına ~1,4 ms); gerçek fotoğrafta yetersiz kalırsa yedek OpenCV değil, öğretilen nesne (K2) yolu. |
 | Redis/Celery | ❌ | İş kuyruğu PostgreSQL tablosunda tutulur (`FOR UPDATE SKIP LOCKED`). |
 | Ayrı vektör veritabanı | ❌ | pgvector yeterli. |
 | MinIO | ❌ | Geliştirmede yerel klasör, yayında R2 (S3 API). |
@@ -164,7 +164,7 @@ Kademeli "en ucuz yeterli yöntem":
 | Kademe | Ne zaman | Yöntem | Eğitim | Dağıtılan |
 |---|---|---|---|---|
 | **K0 Hazır model** | COCO'da var (elma, muz, portakal, köpek, kedi, kuş, inek, at, araba, bardak, kitap, sandalye, kaşık, top) | MediaPipe EfficientDet-Lite0 | yok | 4–13 MB, bir kez |
-| **K1 Özellik** | Renk veya şekil ("kırmızı elma", "üçgen") | K0 kutusu + HSV renk; şekil için kontur (OpenCV.js ihtiyaç anında yüklenir) | yok | birkaç KB |
+| **K1 Özellik** | Renk veya şekil ("kırmızı elma", "üçgen") | K0 kutusu + HSV renk; şekil için saf JS kontur analizi (dışbükey gövde, yuvarlaklık, dikdörtgen doluluğu) | yok | birkaç KB |
 | **K2 Prototip / az örnek (ANA)** | COCO'da yok (kalem, silgi, armut, çilek, sınıftaki oyuncak) | DINOv2-small embedding → sınıf prototipleri → kosinüs benzerliği + eşik. "Kameraya göster" etkinliğinde ekran ortası bölgesi; gerekirse genel nesne kutusu | **yok** (saniyeler) | sınıf başına 2–10 KB; model bir kez ~25 MB |
 | **K3 İnce ayarlı detektör** | Kalabalık sahnede birden çok nesnenin konumu gerekiyorsa ve K2 yetersizse | torchvision SSDLite-MobileNetV3 / RT-DETR-r18 ([Apache-2.0](https://github.com/lyuwenyu/RT-DETR)) / MediaPipe Model Maker ([dok.](https://ai.google.dev/edge/mediapipe/solutions/customization/object_detector), arm64 ⚠) | M2'de 1–6 saat | 5–30 MB |
 

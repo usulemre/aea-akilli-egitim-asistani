@@ -19,6 +19,8 @@ COCO_TR = {
     "toothbrush": "diş fırçası", "sandwich": "sandviç", "pizza": "pizza", "cake": "pasta", "donut": "çörek",
 }
 K0_ADLARI = set(COCO_TR.values())
+# K1'in kameradan ayırt edebildiği düz renkli şekiller (web/src/yz/sekil.ts).
+SEKIL_ADLARI = {"üçgen": "ucgen", "kare": "kare", "daire": "daire", "yuvarlak": "daire"}
 
 # K1'in ayırt edebildiği renkler (web/src/etkinlik/sema.ts RENKLER).
 RENKLER = {"kırmızı": "kirmizi", "mavi": "mavi", "sarı": "sari", "yeşil": "yesil", "mor": "mor", "turuncu": "turuncu"}
@@ -50,6 +52,8 @@ def bilinen_mi(metin: str, yayindaki: dict[str, Any] | None) -> dict[str, Any]:
     sonuc: dict[str, Any] = {**a, "durum": "yeni", "yontem": None, "benzerler": []}
     if not nesne:
         return {**sonuc, "durum": "gecersiz", "aciklama": "Nesne adı bulunamadı."}
+    if nesne in SEKIL_ADLARI:
+        return {**sonuc, "durum": "biliniyor", "yontem": "k1", "aciklama": "Şekil analiziyle (K1) tanınıyor; eğitim gerekmez."}
     if nesne in K0_ADLARI:
         return {**sonuc, "durum": "biliniyor", "yontem": "k0", "aciklama": "Hazır modelde (K0) zaten tanınıyor; eğitim gerekmez."}
     k2_siniflar = (yayindaki or {}).get("siniflar") or []
