@@ -10,11 +10,12 @@
  * kaplar) çağırır; ayrı VR kuralı yoktur.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Container, Text } from '@react-three/uikit';
-import type { Etkinlik } from '../etkinlik/sema';
+import { Container, Content, Text } from '@react-three/uikit';
+import { GorunurModel } from './KatalogModeli';
+import { renkOnemli, type Etkinlik } from '../etkinlik/sema';
 import { useDurum, type Oyun } from '../oyun/oyun';
 import { useFrame } from '@react-three/fiber';
-import { Matrix4, Vector3, type Group } from 'three';
+import { Matrix4, Vector3, type Group, type Object3D } from 'three';
 import { createXRStore, DefaultXRController, DefaultXRHand, useXR, useXRInputSourceStateContext, XR, XROrigin, XRSpace } from '@react-three/xr';
 import { useVrAcik, vrAyarla, xrElNoktasi } from './vrDurum';
 
@@ -223,12 +224,37 @@ export function VrPanel({ oyun, etkinlikler, sec, tekrar }: PanelProps) {
   useEffect(() => setMenu(false), [oyun]);
   const e = oyun.etkinlik;
   const { grup, tutBasla, olcek, olcekDegistir } = usePanelTasima();
+
+  // Simge sürükle-bırak: listedeki etkinliğin 3B nesnesi panelden çekilip masaya bırakılırsa etkinlik başlar.
+  const [suruklenen, setSuruklenen] = useState<Etkinlik | null>(null);
+  const simge = useRef<Group>(null);
+  const simgeBas = useRef(new Vector3());
+  const simgeSurukle = useXrSurukle((p) => simge.current?.position.copy(p));
+  const simgeTut = (x: Etkinlik, o: XrOlay) => {
+    simgeBas.current.copy(o.point);
+    const tutuldu = simgeSurukle.basla(o, o.point, () => {
+      const p = simge.current?.position;
+      setSuruklenen(null);
+      if (p && masaUstunde(p)) {
+        setMenu(false);
+        sec(x);
+      }
+    });
+    if (tutuldu) setSuruklenen(x);
+  };
+
   return (
+    <>
+    {suruklenen && (
+      <group ref={simge} position={simgeBas.current.toArray()}>
+        <GorunurModel nesne={suruklenen.nesneler[0]} renkOnemli={renkOnemli(suruklenen)} />
+      </group>
+    )}
     <group ref={grup}>
       <Container
         pixelSize={0.001 * VR_OLCEK}
         sizeX={0.9 * VR_OLCEK}
-        sizeY={0.5 * VR_OLCEK}
+        sizeY={(menu ? 0.66 : 0.5) * VR_OLCEK}
         fontFamilies={YAZI_TIPI}
         fontFamily="roboto"
         flexDirection="column"
@@ -241,6 +267,8 @@ export function VrPanel({ oyun, etkinlikler, sec, tekrar }: PanelProps) {
       >
         {menu ? (
           <EtkinlikListesi
+            simgeTut={simgeTut}
+            suruklenen={suruklenen}
             etkinlikler={etkinlikler}
             sec={(x) => {
               setMenu(false);
@@ -298,7 +326,13 @@ export function VrPanel({ oyun, etkinlikler, sec, tekrar }: PanelProps) {
         </Container>
       </Container>
     </group>
+    </>
   );
+}
+
+/** Masa üstünde mi (sahne birimi): masa 8,4 × 5,2, üstünden en çok ~25 cm yukarıda. */
+function masaUstunde(p: Vector3) {
+  return Math.abs(p.x) < 4.2 && Math.abs(p.z) < 2.6 && p.y > -0.3 && p.y < 0.25 * VR_OLCEK;
 }
 
 // --- Paneli taşıma ve boyut ---------------------------------------------------------------
@@ -329,12 +363,92 @@ function yerAl(): PanelYeri {
  * Tutma çubuğu: çimdik/tetikle tutulunca panel el (yakınsa) ya da ışın (uzaksa, tutulduğu uzaklıkta) ile taşınır;
  * her karede çocuğa döner (yalnız yatay). Bırakınca konum ve boyut cihazda saklanır.
  */
+/**
+ * VR'da bir şeyi (panel, simge) el ya da ışınla sürükleme. Tutulduğu anda karar verilir: el/kumanda nesneye
+ * yakınsa (30 cm) çimdik noktası izlenir, uzaksa ışın üzerinde tutulduğu uzaklıktaki nokta. Tutma noktası ile
+ * nesne arasındaki fark korunur. Çimdik/tetik bırakılınca `bitince` çağrılır.
+ */
+function useXrSurukle(tasi: (p: Vector3) => void) {
+  const tut = useRef<{
+    kaynak: XRInputSource;
+    /** Olay anındaki tutma noktası (dünya). */
+    nokta: Vector3;
+    fark: Vector3;
+    isinUzakligi: number | null;
+    temizle: () => void;
+    bitince: () => void;
+  } | null>(null);
+  const oturum = useXR((s) => s.session);
+  const g = useRef({ n: new Vector3(), m: new Matrix4(), o: new Vector3() }).current;
+
+  const birak = () => {
+    const t = tut.current;
+    if (!t) return;
+    t.temizle();
+    tut.current = null;
+    t.bitince();
+  };
+  useEffect(() => () => tut.current?.temizle(), []);
+
+  /** `nesneKonumu`: sürüklenen şeyin şu anki dünya konumu. */
+  const basla = (o: XrOlay, nesneKonumu: Vector3, bitince: () => void) => {
+    const kaynak = o.pointerState?.inputSource;
+    if (!kaynak || !oturum) return false;
+    const bitti = (x: XRInputSourceEvent) => x.inputSource === kaynak && birak();
+    oturum.addEventListener('selectend', bitti);
+    oturum.addEventListener('squeezeend', bitti);
+    tut.current = {
+      kaynak,
+      nokta: o.point.clone(),
+      fark: nesneKonumu.clone().sub(o.point),
+      isinUzakligi: null,
+      bitince,
+      temizle: () => {
+        oturum.removeEventListener('selectend', bitti);
+        oturum.removeEventListener('squeezeend', bitti);
+      },
+    };
+    return true;
+  };
+
+  const isinNoktasi = (k: XRInputSource, kare: XRFrame, uzay: XRReferenceSpace, koken: Object3D | null) => {
+    const poz = kare.getPose(k.targetRaySpace, uzay);
+    if (!poz) return false;
+    g.m.fromArray(poz.transform.matrix);
+    if (koken) g.m.premultiply(koken.matrixWorld);
+    g.o.setFromMatrixPosition(g.m);
+    return true;
+  };
+
+  useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
+    const t = tut.current;
+    const uzay = gl.xr.getReferenceSpace();
+    if (!t || !kare || !uzay) return;
+    const koken = camera.parent;
+    if (t.isinUzakligi === null) {
+      if (!xrElNoktasi(t.kaynak, kare, uzay, g.n)) return;
+      if (koken) g.n.applyMatrix4(koken.matrixWorld);
+      const uzak = g.n.distanceTo(t.nokta) > 0.3 * VR_OLCEK;
+      if (uzak && !isinNoktasi(t.kaynak, kare, uzay, koken)) return;
+      t.isinUzakligi = uzak ? g.o.distanceTo(t.nokta) : -1;
+    }
+    if (t.isinUzakligi < 0) {
+      if (!xrElNoktasi(t.kaynak, kare, uzay, g.n)) return;
+      if (koken) g.n.applyMatrix4(koken.matrixWorld);
+    } else {
+      if (!isinNoktasi(t.kaynak, kare, uzay, koken)) return;
+      g.n.set(0, 0, -1).transformDirection(g.m).multiplyScalar(t.isinUzakligi).add(g.o);
+    }
+    tasi(g.n.add(t.fark));
+  });
+
+  return { basla };
+}
+
 function usePanelTasima() {
   const grup = useRef<Group>(null);
   const [yer, setYer] = useState<PanelYeri>(yerAl);
-  const tut = useRef<{ kaynak: XRInputSource; fark: Vector3; isinUzakligi: number | null; birak: () => void } | null>(null);
-  const oturum = useXR((s) => s.session);
-  const gecici = useRef({ n: new Vector3(), m: new Matrix4(), o: new Vector3(), y: new Vector3(), bas: new Vector3() }).current;
+  const bakis = useRef(new Vector3()).current;
 
   const kaydet = (y: PanelYeri) => {
     setYer(y);
@@ -345,76 +459,25 @@ function usePanelTasima() {
     grup.current?.scale.setScalar(yer.olcek);
   }, [yer]);
 
-  const birak = () => {
-    const t = tut.current;
-    if (!t) return;
-    t.birak();
-    tut.current = null;
+  const surukle = useXrSurukle((p) => {
     const g = grup.current;
-    if (g) kaydet({ x: g.position.x, y: g.position.y, z: g.position.z, olcek: yer.olcek });
-  };
-  useEffect(() => () => tut.current?.birak(), []);
-
+    if (!g) return;
+    g.position.copy(p);
+    // Masanın altına inmesin, çok yükselmesin.
+    g.position.y = Math.min(Math.max(g.position.y, 0.15 * VR_OLCEK), 1.2 * VR_OLCEK);
+  });
   const tutBasla = (o: XrOlay) => {
-    const kaynak = o.pointerState?.inputSource;
     const g = grup.current;
-    if (!kaynak || !oturum || !g) return;
-    const bitti = (x: XRInputSourceEvent) => x.inputSource === kaynak && birak();
-    oturum.addEventListener('selectend', bitti);
-    oturum.addEventListener('squeezeend', bitti);
-    tut.current = {
-      kaynak,
-      // Tutma noktası ile panel merkezi arasındaki fark korunur (panel elde "zıplamaz").
-      fark: g.position.clone().sub(o.point),
-      isinUzakligi: null,
-      birak: () => {
-        oturum.removeEventListener('selectend', bitti);
-        oturum.removeEventListener('squeezeend', bitti);
-      },
-    };
+    if (!g) return;
+    surukle.basla(o, g.position, () => kaydet({ x: g.position.x, y: g.position.y, z: g.position.z, olcek: yer.olcek }));
   };
 
-  useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
+  useFrame(({ camera }) => {
     const g = grup.current;
     if (!g) return;
     // Çocuğa dön (yalnız yatayda).
-    camera.getWorldPosition(gecici.bas);
-    g.lookAt(gecici.bas.x, g.position.y, gecici.bas.z);
-    const t = tut.current;
-    const uzay = gl.xr.getReferenceSpace();
-    if (!t || !kare || !uzay) return;
-    const koken = camera.parent;
-    // Yakın tutma: elin çimdik noktası; uzak: ışın üzerinde, tutulduğu uzaklıkta bir nokta.
-    if (t.isinUzakligi === null) {
-      if (!xrElNoktasi(t.kaynak, kare, uzay, gecici.n)) return;
-      if (koken) gecici.n.applyMatrix4(koken.matrixWorld);
-      const hedef = gecici.y.copy(g.position).sub(t.fark);
-      const uzak = gecici.n.distanceTo(hedef) > 0.3 * VR_OLCEK;
-      if (!uzak) {
-        t.isinUzakligi = -1;
-      } else {
-        const poz = kare.getPose(t.kaynak.targetRaySpace, uzay);
-        if (!poz) return;
-        gecici.m.fromArray(poz.transform.matrix);
-        if (koken) gecici.m.premultiply(koken.matrixWorld);
-        gecici.o.setFromMatrixPosition(gecici.m);
-        t.isinUzakligi = gecici.o.distanceTo(hedef);
-      }
-    }
-    if (t.isinUzakligi < 0) {
-      if (!xrElNoktasi(t.kaynak, kare, uzay, gecici.n)) return;
-      if (koken) gecici.n.applyMatrix4(koken.matrixWorld);
-    } else {
-      const poz = kare.getPose(t.kaynak.targetRaySpace, uzay);
-      if (!poz) return;
-      gecici.m.fromArray(poz.transform.matrix);
-      if (koken) gecici.m.premultiply(koken.matrixWorld);
-      gecici.o.setFromMatrixPosition(gecici.m);
-      gecici.n.set(0, 0, -1).transformDirection(gecici.m).multiplyScalar(t.isinUzakligi).add(gecici.o);
-    }
-    g.position.copy(gecici.n).add(t.fark);
-    // Masanın altına inmesin, çok yükselmesin.
-    g.position.y = Math.min(Math.max(g.position.y, 0.15 * VR_OLCEK), 1.2 * VR_OLCEK);
+    camera.getWorldPosition(bakis);
+    g.lookAt(bakis.x, g.position.y, bakis.z);
   });
 
   const olcekDegistir = (yon: 1 | -1) => {
@@ -426,7 +489,19 @@ function usePanelTasima() {
   return { grup, tutBasla, olcek: yer.olcek, olcekDegistir };
 }
 
-function EtkinlikListesi({ etkinlikler, sec, geri }: { etkinlikler: Etkinlik[]; sec: (e: Etkinlik) => void; geri: () => void }) {
+function EtkinlikListesi({
+  etkinlikler,
+  sec,
+  geri,
+  simgeTut,
+  suruklenen,
+}: {
+  etkinlikler: Etkinlik[];
+  sec: (e: Etkinlik) => void;
+  geri: () => void;
+  simgeTut: (e: Etkinlik, o: XrOlay) => void;
+  suruklenen: Etkinlik | null;
+}) {
   const [sayfa, setSayfa] = useState(0);
   const SAYFA = 6;
   const sayfaSayisi = Math.max(1, Math.ceil(etkinlikler.length / SAYFA));
@@ -436,9 +511,41 @@ function EtkinlikListesi({ etkinlikler, sec, geri }: { etkinlikler: Etkinlik[]; 
       <Text fontSize={44} fontWeight="bold" color="#1f2933">
         Bir oyun seç
       </Text>
+      <Text fontSize={26} color="#4b5563">
+        Dokun ya da oyuncağı tutup masaya bırak
+      </Text>
       <Container flexDirection="row" flexWrap="wrap" justifyContent="center" gap={16} width={820}>
         {liste.map((x) => (
-          <Dugme key={x.id} metin={x.baslik} onBas={() => sec(x)} genislik={260} />
+          <Dugme
+            key={x.id}
+            metin={x.baslik}
+            onBas={() => sec(x)}
+            genislik={260}
+            yaziBoyu={26}
+            simge={
+              x.nesneler[0] && suruklenen?.id !== x.id ? (
+                // Işın 3B modelin kendisine olay iletmiyor: olayı arkadaki yuvarlak yakalar (tutulabilir olduğunu da gösterir).
+                <Container
+                  width={84}
+                  height={84}
+                  flexShrink={0}
+                  borderRadius={42}
+                  backgroundColor="#ffffff"
+                  hover={{ backgroundColor: '#fff3c4' }}
+                  alignItems="center"
+                  justifyContent="center"
+                  onPointerDown={(o) => {
+                    o.stopPropagation();
+                    simgeTut(x, o as unknown as XrOlay);
+                  }}
+                >
+                  <Content width={66} height={66}>
+                    <GorunurModel nesne={x.nesneler[0]} renkOnemli={renkOnemli(x)} />
+                  </Content>
+                </Container>
+              ) : undefined
+            }
+          />
         ))}
       </Container>
       <Container flexDirection="row" gap={24}>
@@ -456,11 +563,16 @@ function Dugme({
   birincil = false,
   genislik,
   kucuk = false,
+  simge,
+  yaziBoyu = 34,
 }: {
   metin: string;
   onBas: () => void;
   birincil?: boolean;
   genislik?: number;
+  /** Düğmenin solunda duran 3B simge (uikit Content). */
+  simge?: ReactNode;
+  yaziBoyu?: number;
   /** Sınırda (daha fazla küçültülemez/büyütülemez): soluk görünür. */
   kucuk?: boolean;
 }) {
@@ -471,6 +583,8 @@ function Dugme({
       width={genislik}
       paddingX={28}
       borderRadius={50}
+      flexDirection="row"
+      gap={12}
       alignItems="center"
       justifyContent="center"
       backgroundColor={birincil ? MAVI : '#e8eef3'}
@@ -482,7 +596,8 @@ function Dugme({
         onBas();
       }}
     >
-      <Text fontSize={34} fontWeight="medium" color={birincil ? '#ffffff' : '#1f2933'} textAlign="center">
+      {simge}
+      <Text fontSize={yaziBoyu} fontWeight="medium" color={birincil ? '#ffffff' : '#1f2933'} textAlign="center" flexShrink={1}>
         {metin}
       </Text>
     </Container>

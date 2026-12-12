@@ -141,7 +141,8 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - [x] VR içi panel (Aşama 6, 1B'nin ilk hali; @react-three/uikit, MIT): yönerge ve geri bildirim, "Tekrar dinle", başarı kartı ("Aferin!", Tekrar oyna), etkinlik listesi (sayfalı). VR'dan çıkmadan etkinlik değiştirme ve tekrar oynama: tuval ve oturum korunur, yalnız sahne yenilenir. Öykünücüde kumanda ışınıyla denendi
 - [x] Türkçe yazı tipi: uikit'in hazır yazı tiplerinde ğ ş ı İ ç yok → Roboto 2.138 (Apache-2.0) TTF'inden 127 karakterlik MSDF üretildi (`web/scripts/yazitipi-uret.mjs`), lisans ve atıf Emeği geçenler sayfasında
 - [x] Paneli taşıma ve boyut (#38): alttaki "Tut ve taşı" çubuğu çimdik/tetikle tutulur; yakınsa el, uzaksa ışın (tutulduğu uzaklıkta) ile taşınır, panel hep çocuğa döner. "Küçült / Büyüt" (0,7–1,6 kat). Konum ve boyut cihazda saklanır. Öykünücüde kumandayla denendi
-- [ ] 1B'nin kalanı: kavisli ekran, simge sürükle-bırak (#39); iki elle ölçekleme yerine çocuk için düğmeler seçildi
+- [x] Simge sürükle-bırak (#39): VR menüsünde her etkinliğin yanında kendi 3B nesnesi (simge); simge el ya da ışınla tutulup masaya bırakılınca etkinlik başlar, başka yere bırakılırsa listeye döner. Kısa dokunuş da seçer. Öykünücüde kumandayla denendi (masaya bırakma → etkinlik değişti; masa dışı → değişmedi)
+- [ ] 1B'nin kalanı: kavisli ekran (gerçek cihazda okunabilirliğe göre); iki elle ölçekleme yerine çocuk için düğmeler seçildi
 - [ ] Gerçek Quest'te 72 fps, el takibi kararlılığı, çocuk denemesi 🥽
 
 ## Aşama 8 – Ses ve erişilebilirlik
