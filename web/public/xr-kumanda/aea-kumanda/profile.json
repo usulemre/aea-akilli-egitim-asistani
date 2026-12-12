@@ -1,0 +1,108 @@
+{
+  "profileId": "aea-kumanda",
+  "fallbackProfileIds": [],
+  "layouts": {
+    "left": {
+      "selectComponentId": "xr-standard-trigger",
+      "components": {
+        "xr-standard-trigger": {
+          "type": "trigger",
+          "gamepadIndices": {
+            "button": 0
+          },
+          "rootNodeName": "xr_standard_trigger",
+          "visualResponses": {}
+        },
+        "xr-standard-squeeze": {
+          "type": "squeeze",
+          "gamepadIndices": {
+            "button": 1
+          },
+          "rootNodeName": "xr_standard_squeeze",
+          "visualResponses": {}
+        },
+        "xr-standard-thumbstick": {
+          "type": "thumbstick",
+          "gamepadIndices": {
+            "button": 3,
+            "xAxis": 2,
+            "yAxis": 3
+          },
+          "rootNodeName": "xr_standard_thumbstick",
+          "visualResponses": {}
+        }
+      },
+      "gamepadMapping": "xr-standard",
+      "rootNodeName": "aea-kumanda",
+      "assetPath": "none.glb"
+    },
+    "right": {
+      "selectComponentId": "xr-standard-trigger",
+      "components": {
+        "xr-standard-trigger": {
+          "type": "trigger",
+          "gamepadIndices": {
+            "button": 0
+          },
+          "rootNodeName": "xr_standard_trigger",
+          "visualResponses": {}
+        },
+        "xr-standard-squeeze": {
+          "type": "squeeze",
+          "gamepadIndices": {
+            "button": 1
+          },
+          "rootNodeName": "xr_standard_squeeze",
+          "visualResponses": {}
+        },
+        "xr-standard-thumbstick": {
+          "type": "thumbstick",
+          "gamepadIndices": {
+            "button": 3,
+            "xAxis": 2,
+            "yAxis": 3
+          },
+          "rootNodeName": "xr_standard_thumbstick",
+          "visualResponses": {}
+        }
+      },
+      "gamepadMapping": "xr-standard",
+      "rootNodeName": "aea-kumanda",
+      "assetPath": "none.glb"
+    },
+    "none": {
+      "selectComponentId": "xr-standard-trigger",
+      "components": {
+        "xr-standard-trigger": {
+          "type": "trigger",
+          "gamepadIndices": {
+            "button": 0
+          },
+          "rootNodeName": "xr_standard_trigger",
+          "visualResponses": {}
+        },
+        "xr-standard-squeeze": {
+          "type": "squeeze",
+          "gamepadIndices": {
+            "button": 1
+          },
+          "rootNodeName": "xr_standard_squeeze",
+          "visualResponses": {}
+        },
+        "xr-standard-thumbstick": {
+          "type": "thumbstick",
+          "gamepadIndices": {
+            "button": 3,
+            "xAxis": 2,
+            "yAxis": 3
+          },
+          "rootNodeName": "xr_standard_thumbstick",
+          "visualResponses": {}
+        }
+      },
+      "gamepadMapping": "xr-standard",
+      "rootNodeName": "aea-kumanda",
+      "assetPath": "none.glb"
+    }
+  }
+}

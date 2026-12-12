@@ -1,19 +1,36 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { RENK_KODU, renkOnemli, type Kap, type Nesne } from '../etkinlik/sema';
 import * as fizik from '../oyun/fizik';
 import { useDurum, type Oyun } from '../oyun/oyun';
+import type { Girdi } from '../ilerleme/kayit';
 import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
 import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli, EslesmeModeli } from './Kaplar';
+import { useVrAcik } from './vrDurum';
 
 const MIKNATIS_YARICAP = 1.5;
+/** VR: el nesneye bu kadar (metre) yakınken tutarsa nesne doğrudan elin peşinden gider; uzaksa ışını izler. */
+const YAKIN_TUTMA_M = 0.3;
 const NORMAL_YARICAP = 0.75;
 
-export function Sahne({ oyun, hazir, el = false }: { oyun: Oyun; hazir: () => void; el?: boolean }) {
+export function Sahne({
+  oyun,
+  hazir,
+  el = false,
+  vrSarici,
+}: {
+  oyun: Oyun;
+  hazir: () => void;
+  el?: boolean;
+  /** VR parçası yüklendiyse XR bağlamı (sahne/vr.tsx); yoksa sahne yalnız ekranda çizilir. */
+  vrSarici?: ComponentType<{ children: ReactNode }>;
+}) {
+  const Sarici = vrSarici ?? Fragment;
+  const vr = useVrAcik();
   return (
     <Canvas
       shadows
@@ -37,11 +54,12 @@ export function Sahne({ oyun, hazir, el = false }: { oyun: Oyun; hazir: () => vo
         shadow-camera-bottom={-5}
       />
       <KameraAyari />
+      <Sarici>
       <Physics gravity={[0, -9.81, 0]}>
         <FizikAdimi />
         {el && <ElSurucu oyun={oyun} />}
         <HazirBildir hazir={hazir} />
-        <SinifOrtami />
+        {!vr && <SinifOrtami />}
         <Masa />
         {oyun.etkinlik.kaplar.map((k) => (
           <KapModeli key={k.id} kap={k} oyun={oyun} />
@@ -50,6 +68,7 @@ export function Sahne({ oyun, hazir, el = false }: { oyun: Oyun; hazir: () => vo
           <TutulabilirNesne key={n.id} nesne={n} oyun={oyun} />
         ))}
       </Physics>
+      </Sarici>
     </Canvas>
   );
 }
@@ -133,6 +152,33 @@ function Halka({
   );
 }
 
+/** Elde başparmak ile işaret parmağı uçlarının ortası (çimdik noktası), kumandada tutma noktası; referans uzayında. */
+function xrElNoktasi(k: XRInputSource, kare: XRFrame, uzay: XRReferenceSpace, out: THREE.Vector3): boolean {
+  if (k.hand && kare.getJointPose) {
+    const a = kare.getJointPose(k.hand.get('thumb-tip')!, uzay);
+    const b = kare.getJointPose(k.hand.get('index-finger-tip')!, uzay);
+    if (!a || !b) return false;
+    const p = a.transform.position, q = b.transform.position;
+    out.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2);
+    return true;
+  }
+  const poz = k.gripSpace && kare.getPose(k.gripSpace, uzay);
+  if (!poz) return false;
+  const p = poz.transform.position;
+  out.set(p.x, p.y, p.z);
+  return true;
+}
+
+/** VR eli ya da kumandası mı (fare/dokunma değil)? */
+const xrIsaretcisi = (e: ThreeEvent<PointerEvent>) =>
+  !!(e as unknown as { pointerState?: { inputSource?: XRInputSource } }).pointerState?.inputSource;
+
+/** İşaretçi türünden girdi yöntemi. XR işaretçileri: grab/touch (el ya da kol yakınında), ray (uzaktan ışın). */
+function girdiTuru(e: ThreeEvent<PointerEvent>): Girdi {
+  if (xrIsaretcisi(e)) return (e as unknown as { pointerState: { inputSource: XRInputSource } }).pointerState.inputSource.hand ? 'vr_el' : 'vr_kol';
+  return e.pointerType === 'touch' || e.pointerType === 'pen' ? 'dokunma' : 'fare';
+}
+
 function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
   const rb = useRef<RapierRigidBody>(null);
   const surukleniyor = useRef(false);
@@ -157,16 +203,81 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
 
   const asagi = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    oyun.girdiBildir(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'dokunma' : 'fare');
+    oyun.girdiBildir(girdiTuru(e));
     if (yerlesti) return;
     if (sablon === 'bul') {
       oyun.sec(nesne.id);
       return;
     }
+    oyun.tut(nesne.id);
+    if (xrIsaretcisi(e)) {
+      xrTutBasla(e);
+      return;
+    }
     (e.target as unknown as Element).setPointerCapture(e.pointerId);
     surukleniyor.current = true;
-    oyun.tut(nesne.id);
   };
+
+  // VR: tutulan nesne yükselince elin değme alanından çıkar ve işaretçi olayları kesilir. Bu yüzden tutulduğu
+  // sürece el (çimdik noktası / kumanda) ya da ışın her karede WebXR'dan okunur; çimdik/tetik bırakılınca bırakılır.
+  const xrTut = useRef<{ kaynak: XRInputSource; isin: boolean | null; birak: () => void } | null>(null);
+  const xrTutBasla = (e: ThreeEvent<PointerEvent>) => {
+    const kaynak = (e as unknown as { pointerState: { inputSource: XRInputSource } }).pointerState.inputSource;
+    const oturum = xrOturumu.current;
+    const bitti = (o: XRInputSourceEvent) => {
+      if (o.inputSource !== kaynak) return;
+      xrBitir();
+      const yaricap = oyun.etkinlik.zorluk.miknatis ? MIKNATIS_YARICAP : NORMAL_YARICAP;
+      oyun.birak(fizik.enYakinKap(nesne.id, yaricap));
+    };
+    oturum?.addEventListener('selectend', bitti);
+    oturum?.addEventListener('squeezeend', bitti);
+    xrTut.current = {
+      kaynak,
+      // İlk karede karar verilir: el/kumanda nesneye yakınsa doğrudan onu izler, uzaksa ışını.
+      isin: null,
+      birak: () => {
+        oturum?.removeEventListener('selectend', bitti);
+        oturum?.removeEventListener('squeezeend', bitti);
+      },
+    };
+  };
+  const xrBitir = () => {
+    xrTut.current?.birak();
+    xrTut.current = null;
+  };
+  useEffect(() => () => xrBitir(), []);
+  const xrOturumu = useRef<XRSession | null>(null);
+  const isin = useMemo(() => new THREE.Ray(), []);
+  useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
+    xrOturumu.current = gl.xr.getSession();
+    const t = xrTut.current;
+    const uzay = gl.xr.getReferenceSpace();
+    if (!t || !kare || !uzay) return;
+    if (!xrOturumu.current) return xrBitir();
+    // Referans uzayından sahneye: XR kamerasının ebeveyni başlangıç noktasıdır (ölçekli).
+    const koken = camera.parent;
+    if (t.isin === null) {
+      const p = fizik.konumAl(nesne.id);
+      if (!p || !xrElNoktasi(t.kaynak, kare, uzay, nokta)) return;
+      if (koken) nokta.applyMatrix4(koken.matrixWorld);
+      const olcek = koken?.scale.x ?? 1;
+      t.isin = Math.hypot(nokta.x - p.x, nokta.z - p.z) > YAKIN_TUTMA_M * olcek;
+    }
+    if (t.isin) {
+      const poz = kare.getPose(t.kaynak.targetRaySpace, uzay);
+      if (!poz) return;
+      const m = new THREE.Matrix4().fromArray(poz.transform.matrix);
+      if (koken) m.premultiply(koken.matrixWorld);
+      isin.origin.setFromMatrixPosition(m);
+      isin.direction.set(0, 0, -1).transformDirection(m);
+      if (isin.intersectPlane(duzlem, nokta)) fizik.tasi(nesne.id, nokta.x, nokta.z);
+      return;
+    }
+    if (!xrElNoktasi(t.kaynak, kare, uzay, nokta)) return;
+    if (koken) nokta.applyMatrix4(koken.matrixWorld);
+    fizik.tasi(nesne.id, nokta.x, nokta.z);
+  });
 
   const hareket = (e: ThreeEvent<PointerEvent>) => {
     if (!surukleniyor.current) return;

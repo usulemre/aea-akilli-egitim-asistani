@@ -1,0 +1,191 @@
+/**
+ * VR sınıfı (Aşama 7): aynı etkinlik, aynı masa, aynı kurallar; WebXR ile gözlükte.
+ * Ayrı parçada yüklenir (bkz. vrDurum.ts). Geliştirmede Meta'nın öykünücüsü (IWER) gözlüksüz VR oturumu açar.
+ *
+ * Ölçek: sahne birimleri masaüstü kamerasına göre seçilmiştir (masa 8,4 birim, elma 0,6 birim). Dünyayı küçültmek
+ * fiziği bozacağından, oyuncunun başlangıç noktası (XROrigin) VR_OLCEK kat büyütülür: 1 metre = VR_OLCEK birim.
+ * Böylece masa ~1,2 m, elma ~8,5 cm görünür ve Rapier aynı birimlerle çalışır.
+ *
+ * Etkileşim: el çimdiği / kumanda tetiği, nesnelerin mevcut işaretçi olaylarını (tut → taşı → bırak, mıknatıslı
+ * kaplar) çağırır; ayrı VR kuralı yoktur.
+ */
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useFrame } from '@react-three/fiber';
+import type { Group } from 'three';
+import { createXRStore, DefaultXRController, DefaultXRHand, useXR, useXRInputSourceStateContext, XR, XROrigin, XRSpace } from '@react-three/xr';
+import { useVrAcik, vrAyarla } from './vrDurum';
+
+/** Sahne birimi / metre. */
+export const VR_OLCEK = 7;
+/** Oturan çocuk için masa üstü yüksekliği (m). */
+const MASA_YUKSEKLIGI = 0.62;
+/** Masanın ön kenarı (birim) ve çocuğun kenardan uzaklığı (m). */
+const MASA_ON_KENAR = 2.6;
+const OTURMA_UZAKLIGI = 0.32;
+/** Oturan çocuğun gözünün masa üstünden yüksekliği (m). Gerçek boy ne olursa olsun buraya ayarlanır. */
+const GOZ_MASA_USTU = 0.45;
+const ZEMIN_Y = -MASA_YUKSEKLIGI * VR_OLCEK;
+
+/**
+ * Geliştirmede Meta'nın öykünücüsü (IWER): gözlük ve eller fare/klavyeyle yönetilir. Chrome'un kendi WebXR'ı
+ * olsa bile (gözlük bağlı değilken) zorla kurulur. Yalnız geliştirmede yüklenir; yayın paketine girmez.
+ * Sentetik ortam (SEM) kapalı: dış adresten ortam indirir.
+ */
+const hazirlik: Promise<void> = import.meta.env.DEV
+  ? Promise.all([import('iwer'), import('@iwer/devui')]).then(([{ XRDevice, metaQuest3 }, { DevUI }]) => {
+      const cihaz = new XRDevice(metaQuest3);
+      cihaz.primaryInputMode = new URLSearchParams(location.search).has('kumanda') ? 'controller' : 'hand';
+      cihaz.installRuntime({ forceInstall: true });
+      cihaz.installDevUI(DevUI);
+      // Otomatik deneme için: konsoldan __xrCihaz ile eller yönetilebilir.
+      (window as unknown as { __xrCihaz: unknown }).__xrCihaz = cihaz;
+    })
+  : Promise.resolve();
+
+/**
+ * El: kütüphanenin el modeli dış CDN'den (jsdelivr) indirilir; yayındaki CSP (connect-src 'self') bunu engeller
+ * ve gizlilik ilkemize de aykırı. Bu yüzden el, eklem noktalarından kendimiz çizilir (ElIskeleti); tutma (grab),
+ * dokunma (touch) ve ışın işaretçileri kütüphanenin. Kumanda modeli de aynı nedenle kapalı (ışın görünür).
+ */
+function El() {
+  return (
+    <>
+      <DefaultXRHand model={false} teleportPointer={false} />
+      <ElIskeleti />
+    </>
+  );
+}
+
+const PARMAK_UCLARI = new Set(['thumb-tip', 'index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip']);
+
+function ElIskeleti() {
+  const durum = useXRInputSourceStateContext('hand');
+  const eklemler = [...durum.inputSource.hand.keys()];
+  return (
+    <>
+      {eklemler.map((e) => (
+        <XRSpace key={e} space={durum.inputSource.hand.get(e)!}>
+          <mesh>
+            <sphereGeometry args={[PARMAK_UCLARI.has(e) ? 0.009 : e === 'wrist' ? 0.018 : 0.007, 10, 8]} />
+            <meshStandardMaterial color={PARMAK_UCLARI.has(e) ? '#1a73e8' : '#f2c9a5'} roughness={0.6} />
+          </mesh>
+        </XRSpace>
+      ))}
+    </>
+  );
+}
+
+function Kumanda() {
+  return <DefaultXRController model={false} teleportPointer={false} />;
+}
+
+const store = createXRStore({
+  offerSession: false,
+  emulate: false,
+  // Işınlanma yok: çocuk yerinde oturur (konfor ve güvenlik).
+  hand: El,
+  controller: Kumanda,
+  // Kumanda düzen tanımı (tetik/kavrama/çubuk) kendi sunucumuzdan: kütüphane varsayılanı dış CDN'dir.
+  // Bilinmeyen kumanda kimlikleri bu genel tanıma düşer (public/xr-kumanda).
+  baseAssetPath: new URL(`${import.meta.env.BASE_URL}xr-kumanda/`, location.origin).href,
+  defaultControllerProfileId: 'aea-kumanda',
+  frameRate: 'high',
+});
+
+store.subscribe((s, once) => {
+  if (once.session && !s.session) vrAyarla(false);
+});
+
+/** Kullanıcı hareketi içinde çağrılmalı (düğme tıklaması). Oturum açılırsa true. */
+export async function vrGir(): Promise<boolean> {
+  try {
+    await hazirlik;
+    const oturum = await store.enterVR();
+    if (!oturum) return false;
+    vrAyarla(true);
+    return true;
+  } catch (e) {
+    console.warn('VR oturumu açılamadı', e);
+    return false;
+  }
+}
+
+export function vrCik() {
+  void store.getState().session?.end();
+}
+
+/** Canvas içinde: XR bağlamı, oturan çocuğun bakış noktası ve VR'a göre ölçeklenmiş sınıf ortamı. */
+export function VrSarici({ children }: { children: ReactNode }) {
+  useEffect(() => () => vrCik(), []);
+  return (
+    <XR store={store}>
+      <OturmaNoktasi />
+      <VrSinif />
+      {children}
+    </XR>
+  );
+}
+
+/**
+ * Bakış noktası: oturum başında gözlüğün yerden yüksekliği ölçülür ve başlangıç noktası, göz masa üstünün
+ * GOZ_MASA_USTU kadar yukarısında olacak biçimde kaydırılır (ayakta / oturarak / farklı boyda aynı görüş).
+ */
+function OturmaNoktasi() {
+  const koken = useRef<Group>(null);
+  const oturum = useXR((s) => s.session);
+  const ayarlandi = useRef(false);
+  useEffect(() => {
+    ayarlandi.current = false;
+  }, [oturum]);
+  useFrame(({ gl }, _dt, kare?: XRFrame) => {
+    const o = koken.current;
+    const uzay = gl.xr.getReferenceSpace();
+    if (!o || !oturum || ayarlandi.current || !kare || !uzay) return;
+    // Gözlüğün yerden yüksekliği (metre), WebXR pozundan.
+    const basY = kare.getViewerPose(uzay)?.transform.position.y;
+    if (basY === undefined || basY < 0.3) return; // poz henüz gelmedi
+    o.position.y = (GOZ_MASA_USTU - basY) * VR_OLCEK;
+    ayarlandi.current = true;
+  });
+  return <XROrigin ref={koken} position={[0, ZEMIN_Y, MASA_ON_KENAR + OTURMA_UZAKLIGI * VR_OLCEK]} scale={VR_OLCEK} />;
+}
+
+/** Gerçek boyutlu sınıf: zemin masanın 0,62 m altında, masa ayakları zemine iner, tahta ve pencere arka duvarda. */
+function VrSinif() {
+  const vr = useVrAcik();
+  const ayakBoyu = -0.21 - ZEMIN_Y;
+  const duvarZ = -3.2 * VR_OLCEK;
+  const duvarYuk = 3 * VR_OLCEK;
+  if (!vr) return null;
+  return (
+    <group>
+      <mesh receiveShadow position={[0, ZEMIN_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[12 * VR_OLCEK, 12 * VR_OLCEK]} />
+        <meshStandardMaterial color="#d9e2e7" roughness={0.95} />
+      </mesh>
+      {[
+        [-4, -2.4],
+        [4, -2.4],
+        [-4, 2.4],
+        [4, 2.4],
+      ].map(([x, z]) => (
+        <mesh key={`${x}${z}`} position={[x, -0.21 - ayakBoyu / 2, z]} castShadow>
+          <boxGeometry args={[0.25, ayakBoyu, 0.25]} />
+          <meshStandardMaterial color="#c9ab80" roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh position={[0, ZEMIN_Y + duvarYuk / 2, duvarZ]}>
+        <planeGeometry args={[12 * VR_OLCEK, duvarYuk]} />
+        <meshStandardMaterial color="#f4efe3" roughness={1} />
+      </mesh>
+      <mesh position={[-1.2 * VR_OLCEK, ZEMIN_Y + 1.5 * VR_OLCEK, duvarZ + 0.05]}>
+        <planeGeometry args={[2.2 * VR_OLCEK, 1.1 * VR_OLCEK]} />
+        <meshStandardMaterial color="#2f5d46" roughness={0.9} />
+      </mesh>
+      <mesh position={[1.8 * VR_OLCEK, ZEMIN_Y + 1.6 * VR_OLCEK, duvarZ + 0.05]}>
+        <planeGeometry args={[1.2 * VR_OLCEK, 1.1 * VR_OLCEK]} />
+        <meshStandardMaterial color="#bfe3f5" emissive="#bfe3f5" emissiveIntensity={0.3} />
+      </mesh>
+    </group>
+  );
+}

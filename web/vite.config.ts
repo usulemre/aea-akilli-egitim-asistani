@@ -81,6 +81,9 @@ const IZOLASYON = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-E
 // base './' → derlenen site herhangi bir alt klasörden (ör. Cloudflare Pages) sunulabilir.
 export default defineConfig({
   base: './',
+  // Tek Three.js: VR öykünücüsünün arayüzü (@iwer/devui, yalnız geliştirmede) eski bir sürümü ister; iki sürüm aynı
+  // çizim döngüsünde karışınca malzeme hataları verir.
+  resolve: { dedupe: ['three'] },
   plugins: [
     react(),
     testSeti(),
@@ -101,7 +104,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,json,svg,woff2}'],
         // Büyük yapay zekâ dosyaları ön önbelleğe alınmaz; ilk kamera etkinliğinde iner, sonra önbellekte kalır.
-        globIgnores: ['modeller/**'],
+        // VR kütüphanesinin öykünücüsü ve sentetik odaları (emulate, *_room, office_*) pakette ayrı parça olarak
+        // durur ama hiç yüklenmez (öykünücü kapalı); ön önbelleğe girip her cihaza ~5 MB indirilmesin.
+        globIgnores: ['modeller/**', 'assets/emulate-*.js', 'assets/*_room-*.js', 'assets/office_*-*.js'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/api\//, /^\/depo\//],
         runtimeCaching: [

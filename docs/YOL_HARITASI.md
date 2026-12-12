@@ -133,6 +133,14 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - [ ] İstemeden düşürme <%10
 - [ ] Mod geçişi <1 sn; 72 fps
 
+**Cihazsız yapılan (öykünücüyle, Meta IWER)**
+- [x] Aynı etkinlik JSON'unun VR oluşturucusu (#44): etkinlik ekranında 🥽 düğmesi (yalnız VR destekleyen cihazda görünür; VR kodu ayrı parça, 43 KB sıkıştırılmış, yalnız o cihazlarda iner). Aynı masa, kaplar, fizik ve kurallar
+- [x] El ile tutma/bırakma (#42): çimdikle tut, elin peşinden taşı, bırakınca mıknatıslı kaba yerleş. Kumandada kavrama/tetik. Uzaktan ışınla tutma da var. Öykünücüde "Topu sepete koy" elle ve kumandayla 0 yanlışla bitti; girdi `vr_el` / `vr_kol` olarak kaydediliyor
+- [x] Oturan çocuk görüşü: oturum başında baş yüksekliği ölçülür, göz masa üstünün 45 cm yukarısına ayarlanır; masa ~1,2 m, ışınlanma yok
+- [x] Dış bağlantı yok: el kütüphanenin CDN modeli yerine eklem noktalarından çiziliyor; kumanda düzeni kendi sunucumuzdan (`public/xr-kumanda`)
+- [ ] VR içinde başarı kartı ve menü yok (şimdilik ses ve görsel yerleşme): Aşama 6'nın 1B ekranıyla gelecek
+- [ ] Gerçek Quest'te 72 fps, el takibi kararlılığı, çocuk denemesi 🥽
+
 ## Aşama 8 – Ses ve erişilebilirlik
 **Kapsam**
 - Türkçe TTS adaylarının lisans ve dinleme testi

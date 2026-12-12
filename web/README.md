@@ -60,6 +60,14 @@ Etkinlik ekranındaki ✋ düğmesi ön kamerayı açar (görüntü cihazdan ç�
 
 İpucu: Yüz ve el iyi aydınlansın, el kameradan 40–80 cm uzakta olsun. Kameranın ortadaki %70'lik alanı tüm ekrana yayılır; kolu çok açmak gerekmez.
 
+## VR (gözlük)
+
+VR destekleyen tarayıcıda (Quest Browser) etkinlik ekranında 🥽 düğmesi görünür: aynı etkinlik, oturan çocuğa göre ayarlanmış sınıfta açılır. Çimdikle (ya da kumandanın kavrama/tetik tuşuyla) tutulur, el ile taşınır, bırakılınca mıknatıslı kaba yerleşir. Kod `src/sahne/vr.tsx` (ayrı parça, yalnız VR cihazında iner) ve `src/sahne/vrDurum.ts`.
+
+- Gözlüksüz geliştirme: `npm run dev` ile açınca 🥽 düğmesi her zaman görünür ve Meta'nın öykünücüsü (IWER, MIT) açılır; eller ve baş sayfadaki panellerden fareyle yönetilir. Kumanda kipi için adrese `?kumanda=1` ekleyin. Öykünücü yalnız geliştirmede yüklenir, derlemeye girmez.
+- Dış bağlantı yok: el eklem noktalarından çizilir; kumanda düzeni `public/xr-kumanda/`'dan okunur (kütüphanenin varsayılanı dış CDN'dir).
+- Gerçek cihazda ölçülecekler (72 fps, el takibi kararlılığı) yol haritasında 🥽 ile işaretli.
+
 ## Erişilebilirlik taraması
 
 Geliştirme sunucusu açıkken tarayıcı konsolunda axe-core yüklenip sayfa taranır (WCAG 2.0/2.1/2.2 A+AA):

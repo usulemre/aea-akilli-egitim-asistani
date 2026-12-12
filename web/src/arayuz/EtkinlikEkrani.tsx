@@ -6,6 +6,7 @@ import { sustur } from '../ses/ses';
 import { denemeKaydet } from '../ilerleme/kayit';
 import { elTercihiAl, elTercihiKaydet, type ElTercihi } from './elTercihi';
 import { taramaAcikMi, taramaSaglayici } from './tarama';
+import { useVrAcik, vrDestekleniyor, vrModulu } from '../sahne/vrDurum';
 
 // El takibi modeli ve MediaPipe yalnız ✋ açılınca yüklenir.
 const ElKontrol = lazy(() => import('./ElKontrol').then((m) => ({ default: m.ElKontrol })));
@@ -32,6 +33,21 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
     setElModu(yeni);
   };
   const sahneHazir = useCallback(() => setHazir(true), []);
+
+  // VR: cihaz destekliyorsa VR parçası arka planda yüklenir; düğmeye basılınca oturum hemen istenir.
+  const [vr, setVr] = useState<Awaited<ReturnType<typeof vrModulu>> | null>(null);
+  const vrAcik = useVrAcik();
+  useEffect(() => {
+    let iptal = false;
+    void vrDestekleniyor().then((d) => d && vrModulu().then((m) => !iptal && setVr(m)));
+    return () => {
+      iptal = true;
+    };
+  }, []);
+  useEffect(() => {
+    // VR'a girince yönerge gözlükte de duyulsun.
+    if (vrAcik) oyun.yonergeyiOku();
+  }, [vrAcik, oyun]);
 
   // Sahne hazır olunca yönergeyi oku; çıkışta sesi ve zamanlayıcıları temizle.
   useEffect(() => {
@@ -112,13 +128,18 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
         >
           ✋
         </button>
+        {vr && (
+          <button className="yuvarlak-dugme" onClick={() => void vr.vrGir()} aria-label="VR gözlükle oyna" title="VR gözlükle oyna">
+            🥽
+          </button>
+        )}
         <button className="dinle-dugme" onClick={() => oyun.yonergeyiOku()} aria-label="Yönergeyi tekrar dinle">
           🔊 <span>Tekrar dinle</span>
         </button>
       </header>
 
       <main className="sahne-alani">
-        <Sahne oyun={oyun} hazir={sahneHazir} el={elModu} />
+        <Sahne oyun={oyun} hazir={sahneHazir} el={elModu && !vrAcik} vrSarici={vr?.VrSarici} />
         {elModu && (
           <Suspense fallback={null}>
             <ElKontrol tercih={elTercihi} />
