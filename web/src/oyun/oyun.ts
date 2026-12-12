@@ -177,6 +177,11 @@ export class Oyun {
     this.guncelle({ tutulan: null, kapOdak: null });
   }
 
+  /** El/imleç: tutulan nesnenin altındaki kabı vurgula (bırakınca nereye düşeceği görünsün). */
+  kapIsaret(id: string | null) {
+    if (this.durum.kapOdak !== id) this.guncelle({ kapOdak: id });
+  }
+
   /** Klavye: tutulurken hedef kaplar arasında gez. */
   kapGez(yon: 1 | -1) {
     const kaplar = fizik.kapIdleri();

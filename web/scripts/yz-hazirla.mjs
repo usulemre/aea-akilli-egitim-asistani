@@ -22,6 +22,12 @@ export const MODELLER = [
     url: 'https://huggingface.co/onnx-community/dinov2-small/resolve/8b1f705a3a7f6f062f6bdd21986c1583d3ef105d/onnx/model_quantized.onnx',
     sha256: 'c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb',
   },
+  {
+    ad: 'hand_landmarker.task',
+    // MediaPipe Hand Landmarker (21 eklem), float16, sürüm 1. Lisans: Apache-2.0 (MediaPipe model kartı).
+    url: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+    sha256: 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1',
+  },
 ];
 
 const WASM = [

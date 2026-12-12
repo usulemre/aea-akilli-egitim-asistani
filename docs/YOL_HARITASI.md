@@ -90,6 +90,23 @@ Ayrıntılı gerekçeler: [PLAN.md](PLAN.md) · Pano: [AEA Yol Haritası](https:
 - [x] Geri alma <1 dk (yerelde 35 ms; cihazlar bir sonraki açılışta/etkinlikte alır)
 - [x] M2'de K3 ince ayarı ≤6 saat, tepe RAM ≤12 GB — SSDLite320: 2.000 kutu × 50 tur ≈0,8 sa, ~1,2 GB; RT-DETR-r18: ≈6,5 sa, ~6,7 GB MPS (≤1.800 kutu ya da ≤45 turda 6 saatin altında). MediaPipe Model Maker elendi (bkz. D7)
 
+## Ara adım – Kamerayla el kontrolü (cihazsız)
+Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. Quest gelene kadar 3D sahne PC kamerasıyla elle kullanılır; hareket sözlüğü VR ile aynıdır.
+
+**Kapsam**
+- MediaPipe Hand Landmarker (cihazda, kare gönderilmez); imleç = başparmak ile işaret parmağı ucunun ortası (One Euro süzgeci)
+- Çimdik = tut / seç, el açma = bırak (histerezisli eşikler), el kaybolursa 450 ms sonra bırakma
+- Bekleyerek seçim (çimdik yapamayan çocuklar için), ekran düğmelerine çimdikle ya da bekleyerek basma
+- Etkinlik ekranında ✋ düğmesi; tercih cihazda hatırlanır; ilerleme kaydında girdi `kamera_el`
+- Masaüstü 3D sınıf (Aşama 7'nin cihazsız kısmı): raf, delikli şekil kutusu, üst üste koyma
+
+**Başarı kriterleri**
+- [x] Hareket mantığı birim testleri (6/6, `npm run test:el`)
+- [x] Sahne + el modeli M2'de ≥30 fps — 60 fps, model 11,4 ms/kare (el görünmezken; elli ölçüm aşağıda)
+- [x] "Topu sepete koy" ve "Kırmızıları kutuya koy" yalnız el olaylarıyla tamamlanıyor (çimdik ve bekleyerek)
+- [ ] Gerçek elle 20 denemede tut-bırak isabeti ≥%90, istemeden bırakma <%10 (kullanıcı ölçecek)
+- [ ] Masaüstü 3D sınıf
+
 ## Aşama 6 – VR sanal ekran
 **Kapsam**
 - IWSDK ve R3F/@react-three/xr 2 günlük karşılaştırma

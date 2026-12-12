@@ -7,11 +7,12 @@ import * as fizik from '../oyun/fizik';
 import { useDurum, type Oyun } from '../oyun/oyun';
 import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel } from './KatalogModeli';
+import { ElSurucu } from './ElSurucu';
 
 const MIKNATIS_YARICAP = 1.5;
 const NORMAL_YARICAP = 0.75;
 
-export function Sahne({ oyun, hazir }: { oyun: Oyun; hazir: () => void }) {
+export function Sahne({ oyun, hazir, el = false }: { oyun: Oyun; hazir: () => void; el?: boolean }) {
   return (
     <Canvas
       shadows
@@ -36,6 +37,7 @@ export function Sahne({ oyun, hazir }: { oyun: Oyun; hazir: () => void }) {
       <KameraAyari />
       <Physics gravity={[0, -9.81, 0]}>
         <FizikAdimi />
+        {el && <ElSurucu oyun={oyun} />}
         <HazirBildir hazir={hazir} />
         <Masa />
         {oyun.etkinlik.kaplar.map((k) => (

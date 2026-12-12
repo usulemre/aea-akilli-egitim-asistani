@@ -5,7 +5,7 @@
  */
 import { api, ApiHatasi } from '../api/istemci';
 
-export type Girdi = 'fare' | 'dokunma' | 'klavye' | 'kamera';
+export type Girdi = 'fare' | 'dokunma' | 'klavye' | 'kamera' | 'kamera_el';
 
 export interface Deneme {
   istemci_id: string;

@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { Etkinlik } from '../etkinlik/sema';
 import { Oyun, useDurum } from '../oyun/oyun';
 import { Sahne } from '../sahne/Sahne';
 import { sustur } from '../ses/ses';
 import { denemeKaydet } from '../ilerleme/kayit';
+import { elTercihiAl, elTercihiKaydet, type ElTercihi } from './elTercihi';
+
+// El takibi modeli ve MediaPipe yalnız ✋ açılınca yüklenir.
+const ElKontrol = lazy(() => import('./ElKontrol').then((m) => ({ default: m.ElKontrol })));
 
 interface Props {
   etkinlik: Etkinlik;
@@ -17,6 +21,15 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
   if (import.meta.env.DEV) (window as unknown as { __oyun: Oyun }).__oyun = oyun;
 
   const [hazir, setHazir] = useState(false);
+  // Kamerayla el kontrolü: çocuğun/öğretmenin tercihi cihazda hatırlanır.
+  const [elModu, setElModu] = useState(() => localStorage.getItem('aea.elModu') === '1');
+  const [elTercihi] = useState<ElTercihi>(elTercihiAl);
+  const elDegistir = () => {
+    const yeni = !elModu;
+    localStorage.setItem('aea.elModu', yeni ? '1' : '0');
+    elTercihiKaydet({});
+    setElModu(yeni);
+  };
   const sahneHazir = useCallback(() => setHazir(true), []);
 
   // Sahne hazır olunca yönergeyi oku; çıkışta sesi ve zamanlayıcıları temizle.
@@ -77,13 +90,27 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
         <p className="yonerge" aria-live="polite">
           {etkinlik.yonerge}
         </p>
+        <button
+          className={`yuvarlak-dugme${elModu ? ' secili' : ''}`}
+          onClick={elDegistir}
+          aria-pressed={elModu}
+          aria-label={elModu ? 'Kamerayla el kontrolünü kapat' : 'Kamerayla elle oyna'}
+          title="Kamerayla elle oyna"
+        >
+          ✋
+        </button>
         <button className="dinle-dugme" onClick={() => oyun.yonergeyiOku()} aria-label="Yönergeyi tekrar dinle">
           🔊 <span>Tekrar dinle</span>
         </button>
       </header>
 
       <main className="sahne-alani">
-        <Sahne oyun={oyun} hazir={sahneHazir} />
+        <Sahne oyun={oyun} hazir={sahneHazir} el={elModu} />
+        {elModu && (
+          <Suspense fallback={null}>
+            <ElKontrol tercih={elTercihi} />
+          </Suspense>
+        )}
         {!hazir && (
           <div className="sahne-yukleniyor" role="status">
             Hazırlanıyor…
@@ -96,7 +123,11 @@ export function EtkinlikEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
           </div>
         )}
         <p className="klavye-ipucu" aria-hidden="true">
-          {etkinlik.sablon === 'bul'
+          {elModu
+            ? etkinlik.sablon === 'bul'
+              ? 'El: parmaklarını birleştir = seç'
+              : 'El: parmaklarını birleştir = al · elini aç = bırak'
+            : etkinlik.sablon === 'bul'
             ? 'Klavye: ← → seç · Boşluk/Enter tamam'
             : tutuluyor
               ? 'Klavye: ← → kap seç · Boşluk/Enter bırak · Esc vazgeç'

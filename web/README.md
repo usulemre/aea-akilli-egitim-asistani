@@ -48,3 +48,14 @@ Gereksinim: Node.js 20.19+. Hesaplı kullanım (sınıf girişi, öğretmen pane
 - `npm run dev` / `npm run build` önce `scripts/yz-hazirla.mjs`'i çalıştırır: EfficientDet-Lite0 (Apache-2.0) ve DINOv2-small q8 (Apache-2.0) **sabit sürüm ve SHA-256** ile `public/modeller/`'e iner; MediaPipe ve ONNX Runtime WASM'ı `node_modules`'tan kopyalanır. Hepsi kendi sitemizden sunulur (~44 MB; yalnız kamera etkinliği açılınca iner, sonra önbellekte kalır).
 - Kamera görüntüsü cihazda işlenir. Derlenmiş sürümde CSP `connect-src 'self'` ile sayfa başka adrese bağlanamaz; yayında aynı başlıklar `public/_headers` ile gönderilir.
 - Ölçüm: `/#/olcum` → klasör seçin (`set/elma/*.jpg`, renk için `set/kirmizi/*.jpg`). Geliştirmede `AEA_TEST_SET=/yol/set npm run dev` ile klasör sunucudan okunur (yalnız `vite` geliştirme sunucusu, derlemeye girmez).
+
+## Kamerayla el kontrolü
+
+Etkinlik ekranındaki ✋ düğmesi ön kamerayı açar (görüntü cihazdan çıkmaz; köşede küçük önizleme ve “Kamera açık” yazısı görünür).
+- Elini kameraya göster: ekrandaki büyük halka elini izler.
+- Başparmak ile işaret parmağını birleştir: nesneyi al (Bul oyununda: seç). Elini aç: bırak (altında vurgulanan kaba düşer).
+- Halka, parmaklar yaklaştıkça dolar; düğmelerin (Tekrar dinle, Tekrar oyna) üstünde çimdik = tıklama.
+- Çimdik yapamayan çocuklar için bekleyerek seçim: `localStorage['aea.elAyari'] = '{"bekleyerek":true}'` (öğretmen paneli ayarı sonraki adımda). Halka 1,3 sn'de dolar.
+- Hareket mantığı testleri: `npm run test:el`.
+
+İpucu: Yüz ve el iyi aydınlansın, el kameradan 40–80 cm uzakta olsun. Kameranın ortadaki %70'lik alanı tüm ekrana yayılır; kolu çok açmak gerekmez.
