@@ -5,14 +5,14 @@ import json
 from typing import Annotated, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from .. import ayarlar
 from .. import guvenlik as g
 from ..db import baglanti, denetle
-from ..kaynaklar import polyhaven
+from ..kaynaklar import paketler, polyhaven
 from ..sozluk import terimler
 from .model import manifest_tanima
 from .ses import manifest_sesleri
@@ -60,20 +60,33 @@ def ara(k: Ogretmen, q: str = Query(min_length=1, max_length=60)) -> dict:
               AND (lower(n.ad_tr) = ANY(%s) OR n.es_anlamlilar && %s) ORDER BY n.ad_tr""",
             (aranan, aranan),
         ).fetchall()
-    dis: list[dict] = []
     uyarilar: list[str] = []
+    # Önce indirilmiş CC0 paketler (çevrimdışı, low-poly), sonra Poly Haven.
+    dis: list[dict] = paketler.ara(q)
     try:
-        dis = polyhaven.ara(q)
+        dis += polyhaven.ara(q)
     except httpx.HTTPError:
         uyarilar.append("Poly Haven şu an yanıt vermiyor")
     zaten = {(x["kaynak"], x["kaynak_id"]) for x in katalog}
     for d in dis:
         d["katalogda"] = (d["kaynak"], d["kaynak_id"]) in zaten
-    return {"katalog": [_nesne(x) for x in katalog], "dis": dis, "uyarilar": uyarilar, "atif": ["Powered by Poly Haven"]}
+    atif = sorted({paketler.KAYNAKLAR[d["kaynak"]] for d in dis if d["kaynak"] in paketler.KAYNAKLAR}) + ["Powered by Poly Haven"]
+    return {"katalog": [_nesne(x) for x in katalog], "dis": dis, "uyarilar": uyarilar, "atif": atif}
+
+
+@r.get("/katalog/paket-onizleme/{kaynak_id}")
+def paket_onizleme(kaynak_id: str, k: Ogretmen) -> Response:
+    try:
+        veri = paketler.onizleme(kaynak_id)
+    except paketler.PaketHatasi:
+        veri = None
+    if veri is None or not veri.startswith(b"\x89PNG"):
+        raise HTTPException(404, "Önizleme yok")
+    return Response(veri, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 
 class IceAktar(BaseModel):
-    kaynak: Literal["polyhaven"]
+    kaynak: Literal["polyhaven", "kenney", "quaternius"]
     kaynak_id: str = Field(pattern=r"^[A-Za-z0-9_\-]{1,80}$")
     ad_tr: str = Field(min_length=1, max_length=60)
     kategori: str = Field(min_length=1, max_length=40)

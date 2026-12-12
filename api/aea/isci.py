@@ -8,7 +8,8 @@ from psycopg.types.json import Jsonb
 
 from .db import baglanti, havuz_kapat
 from .fotograf_topla import topla
-from .iceaktar import IceAktarmaHatasi, polyhaven_ice_aktar
+from .iceaktar import IceAktarmaHatasi, paket_ice_aktar, polyhaven_ice_aktar
+from .kaynaklar import paketler
 
 log = logging.getLogger("aea.isci")
 MAKS_DENEME = 3
@@ -19,6 +20,8 @@ TURLER = ["nesne_ice_aktar", "foto_topla"]
 def _calistir(tur: str, veri: dict, olusturan: int | None) -> dict:
     if tur == "nesne_ice_aktar" and veri.get("kaynak") == "polyhaven":
         return polyhaven_ice_aktar(veri["kaynak_id"], veri["ad_tr"], veri["kategori"], olusturan)
+    if tur == "nesne_ice_aktar" and veri.get("kaynak") in paketler.KAYNAKLAR:
+        return paket_ice_aktar(veri["kaynak_id"], veri["ad_tr"], veri["kategori"], olusturan)
     if tur == "foto_topla":
         return topla(veri["ad_tr"], veri["kaynaklar"], veri["adet"], olusturan)
     raise IceAktarmaHatasi(f"Bilinmeyen iş türü: {tur}/{veri.get('kaynak')}")

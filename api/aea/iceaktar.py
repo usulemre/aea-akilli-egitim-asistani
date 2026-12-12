@@ -19,7 +19,7 @@ from psycopg.types.json import Jsonb
 
 from . import ayarlar, lisans
 from .db import baglanti, denetle
-from .kaynaklar import polyhaven
+from .kaynaklar import paketler, polyhaven
 
 IZINLI_INDIRME_SUNUCULARI = {"dl.polyhaven.org"}
 
@@ -160,36 +160,25 @@ def polyhaven_ice_aktar(kaynak_id: str, ad_tr: str, kategori: str, kullanici_id:
     return {"nesne_id": n["id"], "boyut_bayt": boyut, "ucgen": ucgen, "glb": f"nesneler/{ad_dosya}"}
 
 
-# API'si olmayan CC0 paket kaynakları (plan §4): paket bir kez elle indirilir, modeller buradan eklenir.
-PAKET_KAYNAKLARI = {"kenney": "Kenney", "quaternius": "Quaternius"}
-
-
-def paket_ice_aktar(
-    glb: Path, *, kaynak: str, kaynak_id: str, paket: str, sayfa: str, lisans_metni: str, paket_sha256: str,
-    ad_tr: str, kategori: str, onizleme: Path | None = None, kullanici_id: int | None = None,
-) -> dict[str, Any]:
-    """Elle indirilmiş bir paketten tek GLB'yi onay kuyruğuna ekler. Lisans paketin kendi License.txt'sinden okunur."""
-    if kaynak not in PAKET_KAYNAKLARI:
-        raise IceAktarmaHatasi(f"Bilinmeyen paket kaynağı: {kaynak}")
-    if not sayfa.startswith("https://"):
-        raise IceAktarmaHatasi("Paket sayfası https adresi olmalı")
-    ham = "CC0" if "creative commons zero" in lisans_metni.lower() or "cc0" in lisans_metni.lower() else None
-    lisans_id = lisans.normallestir(ham)
-    if lisans.karar(lisans_id) not in ("uygun", "atif_gerekli"):
-        raise IceAktarmaHatasi("Paket lisansı uygun değil ya da okunamadı")
-    yazar = PAKET_KAYNAKLARI[kaynak]
+def paket_ice_aktar(kaynak_id: str, ad_tr: str, kategori: str, kullanici_id: int | None) -> dict[str, Any]:
+    """Kayıtlı bir CC0 paketten (Kenney, Quaternius) tek modeli onay kuyruğuna ekler (bkz. kaynaklar/paketler.py)."""
     with tempfile.TemporaryDirectory(prefix="aea-paket-") as gecici:
-        ad_dosya, boyut, ucgen, ozet = _isle_ve_depola(glb, Path(gecici), f"{kaynak}_{kaynak_id}")
-    onizleme_yolu = None
-    if onizleme is not None:
-        hedef = ayarlar.DEPO_KLASORU / "onizleme" / f"{kaynak}_{kaynak_id.lower()}.png"
-        hedef.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(onizleme, hedef)
-        onizleme_yolu = f"{ayarlar.DEPO_URL_ONEKI}/onizleme/{hedef.name}"
+        try:
+            glb, onizleme, bilgi = paketler.cikar(kaynak_id, Path(gecici) / "girdi")
+        except paketler.PaketHatasi as h:
+            raise IceAktarmaHatasi(str(h)) from h
+        lisans_id = paketler.lisans_kimligi(bilgi["lisans_metni"])
+        ad_dosya, boyut, ucgen, ozet = _isle_ve_depola(glb, Path(gecici), kaynak_id.replace(paketler.AYRAC, "_"))
+        onizleme_yolu = None
+        if onizleme is not None:
+            hedef = ayarlar.DEPO_KLASORU / "onizleme" / f"{kaynak_id.lower()}.{ozet[:10]}.png"
+            hedef.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(onizleme, hedef)
+            onizleme_yolu = f"{ayarlar.DEPO_URL_ONEKI}/onizleme/{hedef.name}"
+    yazar = paketler.KAYNAKLAR[bilgi["kaynak"]]
     kanit = {
-        "paket": paket, "paket_sayfasi": sayfa, "paket_sha256": paket_sha256, "dosya": glb.name,
-        "lisans_metni": lisans_metni[:2000],
-        "alinma": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "paket": bilgi["ad"], "paket_sayfasi": bilgi["sayfa"], "paket_sha256": bilgi["sha256"], "dosya": glb.name,
+        "lisans_metni": bilgi["lisans_metni"], "alinma": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     with baglanti() as b:
         n = b.execute(
@@ -200,9 +189,9 @@ def paket_ice_aktar(
             """INSERT INTO nesne_varliklari (nesne_id, surum, glb_yolu, onizleme_yolu, boyut_bayt, ucgen_sayisi, sha256,
                      kaynak, kaynak_id, kaynak_url, lisans, yazar, atif_metni, lisans_kaniti)
                VALUES (%s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            (n["id"], f"nesneler/{ad_dosya}", onizleme_yolu, boyut, ucgen, ozet, kaynak, kaynak_id, sayfa, lisans_id,
-             yazar, lisans.atif_metni(f"{paket} – {kaynak_id}", yazar, lisans_id, sayfa, yazar), Jsonb(kanit)),
+            (n["id"], f"nesneler/{ad_dosya}", onizleme_yolu, boyut, ucgen, ozet, bilgi["kaynak"], kaynak_id, bilgi["sayfa"],
+             lisans_id, yazar, lisans.atif_metni(f"{bilgi['ad']} – {glb.stem}", yazar, lisans_id, bilgi["sayfa"], yazar), Jsonb(kanit)),
         )
-        denetle(b, kullanici_id, "nesne_ice_aktar", f"nesne:{n['id']}", {"kaynak": kaynak, "kaynak_id": kaynak_id})
+        denetle(b, kullanici_id, "nesne_ice_aktar", f"nesne:{n['id']}", {"kaynak": bilgi["kaynak"], "kaynak_id": kaynak_id})
         b.commit()
     return {"nesne_id": n["id"], "boyut_bayt": boyut, "ucgen": ucgen, "glb": f"nesneler/{ad_dosya}"}

@@ -391,7 +391,7 @@ interface DisSonuc {
   kaynak: string;
   kaynak_id: string;
   ad: string;
-  onizleme: string;
+  onizleme: string | null;
   sayfa: string;
   lisans: string;
   yazar: string | null;
@@ -435,7 +435,7 @@ const kb = (b: number | null) => (b ? `${Math.round(b / 1024)} KB` : '—');
 
 function Nesneler() {
   const [q, setQ] = useState('');
-  const [sonuc, setSonuc] = useState<{ katalog: KatalogKaydi[]; dis: DisSonuc[]; uyarilar: string[] } | null>(null);
+  const [sonuc, setSonuc] = useState<{ katalog: KatalogKaydi[]; dis: DisSonuc[]; uyarilar: string[]; atif: string[] } | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [isler, setIsler] = useState<Record<string, Is>>({});
   const katalog = useIstek<KatalogKaydi[]>('/api/katalog/nesneler?durum=onayli');
@@ -507,11 +507,11 @@ function Nesneler() {
                 const i = isler[d.kaynak_id];
                 return (
                   <article key={d.kaynak_id} className="p-sonuc">
-                    <img src={d.onizleme} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    {d.onizleme ? <img src={d.onizleme} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <div className="p-onizleme-yok" aria-hidden="true">🧊</div>}
                     <strong>{d.ad}</strong>
                     <LisansRozeti lisans={d.lisans} />
                     <small>
-                      {d.ucgen ? `${d.ucgen.toLocaleString('tr-TR')} üçgen` : ''} · {d.yazar ?? ''}
+                      {[d.ucgen ? `${d.ucgen.toLocaleString('tr-TR')} üçgen` : '', d.yazar ?? ''].filter(Boolean).join(' · ')}
                     </small>
                     <a href={d.sayfa} target="_blank" rel="noreferrer noopener">Kaynakta gör</a>
                     {d.katalogda ? (
@@ -529,7 +529,7 @@ function Nesneler() {
                 );
               })}
             </div>
-            <p className="p-not">Powered by Poly Haven (CC0).</p>
+            <p className="p-not">Kaynaklar (CC0): {sonuc.atif.join(' · ')}. İndirilmiş paketler (Kenney, Quaternius) önce gelir.</p>
           </>
         )}
       </section>
