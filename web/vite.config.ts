@@ -61,7 +61,8 @@ export const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://cdn.polyhaven.com",
   "media-src 'self' blob:",
-  "connect-src 'self'",
+  // blob:/data: yerel (sayfanın kendi belleği): GLB içindeki dokular bunlarla okunur; dışarıya bağlantı açmaz.
+  "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

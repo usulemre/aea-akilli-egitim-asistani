@@ -132,3 +132,18 @@ def test_masaustu_sinif_sablon_kurallari(dosya, bozma, mesaj):
 def test_onayli_modeller_girissiz_gorunur(istemci):
     y = istemci.get("/api/katalog/onayli")
     assert y.status_code == 200 and isinstance(y.json(), list)
+
+
+@pytest.mark.parametrize("ham", ["CC-BY-NC-4.0", "CC BY-ND 4.0", "Editorial use only", None])
+def test_ice_aktarma_uygunsuz_lisansi_indirmeden_reddeder(monkeypatch, ham):
+    from aea import iceaktar
+    from aea.kaynaklar import polyhaven
+
+    monkeypatch.setattr(polyhaven, "bilgi", lambda _id: {"lisans": ham})
+
+    def indirilmemeli(_id):
+        raise AssertionError("lisansı uygun olmayan model için dosya listesi istenmemeli")
+
+    monkeypatch.setattr(polyhaven, "dosyalar", indirilmemeli)
+    with pytest.raises(iceaktar.IceAktarmaHatasi, match="Lisans uygun değil"):
+        iceaktar.polyhaven_ice_aktar("ornek", "Örnek", "oyuncak", None)

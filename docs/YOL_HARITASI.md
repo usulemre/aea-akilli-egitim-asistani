@@ -27,9 +27,9 @@ Ayrıntılı gerekçeler: [PLAN.md](PLAN.md) · Pano: [AEA Yol Haritası](https:
 - Temel ses: 10 kayıtlı cümle + Web Speech API yedeği, "Tekrar dinle" düğmesi
 
 **Başarı kriterleri**
-- [ ] Mac M2'de Chrome/Safari ≥60 fps; tablette ≥30 fps
-- [ ] 3 etkinlik yalnız klavyeyle de tamamlanabiliyor
-- [ ] İlk yükleme <10 MB
+- [ ] Mac M2'de Chrome/Safari ≥60 fps; tablette ≥30 fps — M2 Chrome ölçüldü (yayın derlemesi, 13.12.2026): 60 fps (ekran sınırı), karelerin %95'i ≤17,7 ms; Safari ve tablet ölçülecek
+- [x] 3 etkinlik yalnız klavyeyle de tamamlanabiliyor — gerçek tuşlarla: Üçgeni bul (→ → Enter), Topu sepete koy (→ Boşluk → Boşluk), Kırmızıları kutuya koy (3 nesne); menüye dönüş ve seçim Tab/Enter
+- [x] İlk yükleme <10 MB — boş önbellekle: sayfa + ilk etkinlik 1,3 MB ağ, arka planda çevrimdışı önbellek 4,2 MB (sıkıştırmasız); toplam ≤5,5 MB
 - [ ] Bir özel eğitim öğretmeniyle deneme: "anlaşılır" geri bildirimi
 
 ## Aşama 2 – 3D nesne kütüphanesi + hesaplar
@@ -43,10 +43,10 @@ Ayrıntılı gerekçeler: [PLAN.md](PLAN.md) · Pano: [AEA Yol Haritası](https:
 
 **Başarı kriterleri**
 - [ ] "elma" ara → ekle → başka cihazda görünüyor
-- [ ] ND/NC/belirsiz lisanslı model reddediliyor
-- [ ] Optimize GLB ≤1 MB
-- [ ] Çevrimdışı ikinci açılış çalışıyor
-- [ ] Yetkisiz rol erişim testleri reddediliyor
+- [x] ND/NC/belirsiz lisanslı model reddediliyor — lisans kararı ve içe aktarma kapısı testli (indirme başlamadan reddeder)
+- [x] Optimize GLB ≤1 MB — kayıtlı 12 modelin en büyüğü 589 KB; yeni hedef 300 KB (#2)
+- [x] Çevrimdışı ikinci açılış çalışıyor — yayın derlemesi, sunucu kapatıldıktan sonra: menü (8 etkinlik) ve dokulu modellerle etkinlik açıldı
+- [x] Yetkisiz rol erişim testleri reddediliyor — oturumsuz 401, öğrenci/öğretmen yetki dışı 403, CSRF'siz istek 403 (api/tests)
 - [ ] Yayına çıkış (R2, alan adı, VPS) **ayrı onayla**
 
 ## Aşama 3 – Yapay zekâ
