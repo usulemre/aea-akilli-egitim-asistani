@@ -58,9 +58,14 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
       <p className="kucuk">3D model araması Powered by Poly Haven.</p>
       <h2>Rehber karakter</h2>
       <p>
-        Yönergeyi söyleyen karakter Kenney Mini Characters paketinden: Kenney (
-        <a href="https://www.kenney.nl" target="_blank" rel="noreferrer noopener">
-          kenney.nl
+        Rehber öğretmen MakeHuman topluluğunun CC0 varlıklarıyla (insan modeli, deri, saç, kıyafet; yüz ifadeleri
+        "Faceunits 01") MPFB ile üretildi:{' '}
+        <a href="http://www.makehumancommunity.org" target="_blank" rel="noreferrer noopener">
+          makehumancommunity.org
+        </a>
+        . Hareketleri Quaternius'un Universal Animation Library paketinden (
+        <a href="https://quaternius.com" target="_blank" rel="noreferrer noopener">
+          quaternius.com
         </a>
         ), CC0.
       </p>

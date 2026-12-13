@@ -145,7 +145,9 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - [ ] 1B'nin kalanı: kavisli ekran (gerçek cihazda okunabilirliğe göre); iki elle ölçekleme yerine çocuk için düğmeler seçildi
 - [x] VR oyun ve öğrenme odası: KayKit Furniture Bits (Kay Lousberg, CC0; 22 parça, tek ortak doku, 460 KB) ile gerçek ölçüde oda: okuma köşesi, kanepe, kitaplık, kaktüsler, pencereden gün ışığı; parke, duvar resimleri ve yumuşak gölgeler kodla. Gerçek zamanlı gölge yok (Quest için). Yalnız VR'da iner
 - [ ] Başka ortamlar (muayene odası, mutfak, market) ve öğretmenin etkinliğe ortam seçmesi
-- [x] Rehber karakter: Kenney Mini Characters 2.0 (CC0). Yönergeyi ve geri bildirimi söylerken eliyle gösterir (konuşma süresince), ara doğruda başını sallar, başarıda iki kez zıplayıp başını sallar; olumsuz hareket yok. Dokununca yönergeyi yeniden okur. Ekranda masanın arka sol köşesinde küçük figür, VR'da masanın sol arkasında 1 m boyunda. Öğretmen öğrenci ayarlarından kapatabilir (tercih `rehber`)
+- [x] Rehber karakter (ilk sürüm Kenney Mini Characters, gerçekçi değildi; yerini aşağıdaki aldı)
+- [x] Gerçekçi rehber öğretmen: MakeHuman/MPFB ile üretilmiş giyinik kadın öğretmen (CC0) + Quaternius Universal Animation Library hareketleri (CC0), Blender'da iskelete aktarıldı. 1,5 MB (38 bin üçgen, 7 hareket, 11 yüz şekli). Konuşurken konuşma hareketi ve hece ritminde ağız, 2–5 sn'de bir göz kırpma, hep hafif gülümseme, başı ve boynu çocuğa döner, ara sıra masaya göz atar; ara doğruda baş sallar ve gülümser, başarıda dans eder. Ekranda masanın solunda yerde, VR'da gerçek boyda (1,65 m) masanın sol arkasında. Üretim betikleri `araclar/karakter`
+- [ ] Ağız hareketini kayıtlı sesin şiddetinden almak (şimdi yaklaşık ritim); öğretmen için karakter seçimi (erkek öğretmen, farklı görünüşler)
 - [ ] Gerçek Quest'te 72 fps, el takibi kararlılığı, çocuk denemesi 🥽
 
 ## Aşama 8 – Ses ve erişilebilirlik

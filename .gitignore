@@ -32,6 +32,9 @@ models/
 *.glb
 *.gltf
 !docs/**
+# Sitenin kendi sabit modelleri (oda, rehber karakter) depoda durur
+!web/public/oda/**
+!web/public/karakter/**
 
 # Yerel geliştirme verisi
 .veri/

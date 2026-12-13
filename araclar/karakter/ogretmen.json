@@ -1,0 +1,84 @@
+{
+ "makro": {
+  "gender": 0.0,
+  "age": 0.62,
+  "muscle": 0.45,
+  "weight": 0.55,
+  "proportions": 0.7,
+  "height": 0.5,
+  "cupsize": 0.45,
+  "firmness": 0.5,
+  "race": {
+   "asian": 0.15,
+   "caucasian": 0.75,
+   "african": 0.1
+  }
+ },
+ "deri": "middleage_caucasian_female/middleage_caucasian_female.mhmat",
+ "parcalar": [
+  [
+   "Eyes",
+   "eyes",
+   "low-poly/low-poly.mhclo"
+  ],
+  [
+   "Eyebrows",
+   "eyebrows",
+   "eyebrow001/eyebrow001.mhclo"
+  ],
+  [
+   "Eyelashes",
+   "eyelashes",
+   "eyelashes01/eyelashes01.mhclo"
+  ],
+  [
+   "Teeth",
+   "teeth",
+   "teeth_base/teeth_base.mhclo"
+  ],
+  [
+   "Tongue",
+   "tongue",
+   "tongue01/tongue01.mhclo"
+  ],
+  [
+   "Hair",
+   "hair",
+   "ponytail01/ponytail01.mhclo"
+  ],
+  [
+   "Clothes",
+   "clothes",
+   "female_casualsuit01/female_casualsuit01.mhclo"
+  ],
+  [
+   "Clothes",
+   "clothes",
+   "shoes01/shoes01.mhclo"
+  ]
+ ],
+ "goz": "brownlight",
+ "hareket_dosyasi": "indir/UAL1_Standard.glb",
+ "hareketler": {
+  "bekle": "Idle_Loop",
+  "konus": "Idle_Talking_Loop",
+  "uzan": "Interact",
+  "al": "PickUp_Table",
+  "dans": "Dance_Loop",
+  "yuru": "Walk_Loop",
+  "otur_konus": "Sitting_Talking_Loop"
+ },
+ "sekiller": [
+  "eyeBlinkLeft",
+  "eyeBlinkRight",
+  "jawOpen",
+  "mouthClose",
+  "mouthFunnel",
+  "mouthPucker",
+  "mouthSmileLeft",
+  "mouthSmileRight",
+  "mouthStretchLeft",
+  "mouthStretchRight",
+  "browInnerUp"
+ ]
+}

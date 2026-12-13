@@ -97,10 +97,12 @@ function oyunKimligi(o: Oyun) {
  * Rehberin yeri. Ekranda: masanın arka sol köşesinde küçük bir figür (nesneler x ±3,6, z ±2,1 içinde kalır;
  * masa ±4,2 × ±2,6). VR'da: masanın sol arka köşesinin yanında (masa kapatmaz), ~1,9 m uzakta, boyu 1 m (iri baş yakından ürkütmesin).
  */
-const REHBER_EKRAN = { yer: [-3.85, 0, -2.25] as [number, number, number], boy: 1.7 };
+// Ekranda masanın sol yanında, yerde duran öğretmen (masa üstü nesnelerin alanına girmez).
+const REHBER_EKRAN = { yer: [-5.4, -2.3, -0.5] as [number, number, number], boy: 4.6 };
+// VR'da gerçek boyda (1,65 m) bir öğretmen: masanın sol arkasında, çocuğa yarım dönük; masaya yaslanmaz.
 const REHBER_VR = {
-  yer: [-1.05 * VR_OLCEK, -MASA_YUKSEKLIGI * VR_OLCEK, -0.75 * VR_OLCEK] as [number, number, number],
-  boy: 1.0 * VR_OLCEK,
+  yer: [-1.25 * VR_OLCEK, -MASA_YUKSEKLIGI * VR_OLCEK, -0.95 * VR_OLCEK] as [number, number, number],
+  boy: 1.65 * VR_OLCEK,
 };
 
 function KameraAyari() {

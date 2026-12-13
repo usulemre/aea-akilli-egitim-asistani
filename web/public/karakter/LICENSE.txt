@@ -1,0 +1,15 @@
+Rehber öğretmen karakteri (ogretmen.glb)
+
+Bu model AEA projesi için aşağıdaki CC0 kaynaklardan üretildi:
+
+- İnsan modeli, deri, göz, saç, kaş, kirpik, diş, kıyafet ve ayakkabı:
+  MakeHuman system assets (makehuman_system_assets_cc0), MakeHuman Community
+  http://www.makehumancommunity.org — CC0 1.0
+- Yüz ifadeleri (ARKit tarzı yüz birimleri): MakeHuman "Faceunits 01" paketi — CC0 1.0
+- Hareketler (bekleme, konuşma, uzanma, masadan alma, dans, yürüme, oturarak konuşma):
+  Universal Animation Library (Standard), Quaternius — https://quaternius.com — CC0 1.0
+- Üretim aracı: MPFB (Blender eklentisi). Hareketler bu iskelete aktarıldı (retarget),
+  dokular küçültüldü, model sıkıştırıldı.
+
+CC0 1.0 Universal (Public Domain Dedication):
+https://creativecommons.org/publicdomain/zero/1.0/
