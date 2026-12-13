@@ -1,0 +1,13 @@
+Sınıf / Classroom
+=================
+
+sinif.glb şu esere dayanır:
+
+This work is based on "LowPoly Stylized Classroom"
+(https://sketchfab.com/3d-models/lowpoly-stylized-classroom-35762c5a787e40c8b1daae410c1429de)
+by Mumladze28 (https://sketchfab.com/Mumladze28)
+licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Değişiklikler / Changes:
+- Ön sıralar ve öğretmen masası (ve onların dış çizgileri) çıkarıldı / front desks and teacher's desk removed.
+- Dokular 1024 px WebP'ye küçültüldü, ağ meshopt ile sıkıştırıldı / textures resized to 1024 px WebP, meshopt compression.

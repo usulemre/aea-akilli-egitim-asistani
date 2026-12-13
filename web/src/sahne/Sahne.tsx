@@ -11,7 +11,8 @@ import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
 import { DelikModeli, RAF_Y, RafModeli, TabanModeli, EslesmeModeli } from './Kaplar';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { ahsapDokusu, OyunOdasi } from './Oda';
+import { ahsapDokusu } from './ahsap';
+import { Sinif } from './Sinif';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
 import { Rehber, useRehberAcik } from './Rehber';
 
@@ -79,7 +80,7 @@ export function Sahne({
         <HazirBildir hazir={hazir} />
         {!vr && (
           <Suspense fallback={null}>
-            <OyunOdasi olcek={EKRAN_OLCEK} zemin={EKRAN_ZEMIN} sade />
+            <Sinif olcek={EKRAN_OLCEK} zemin={EKRAN_ZEMIN} />
           </Suspense>
         )}
         {!vr && <MasaAyaklari />}

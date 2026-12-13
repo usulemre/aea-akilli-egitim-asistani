@@ -73,14 +73,21 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         . Değişiklikler: stetoskop çıkarıldı, dokular küçültüldü, duruş ve bütün hareketler (el sallama, bakma, anlatma,
         sevinme) bu projede kodla eklendi; ana sayfadaki resim bu modelden çizildi.
       </p>
-      <h2>VR odası</h2>
+      <h2>Sınıf</h2>
       <p>
-        Mobilyalar, bitkiler, oyuncak ördek ve parke Poly Haven'dan (
-        <a href="https://polyhaven.com" target="_blank" rel="noreferrer noopener">
-          polyhaven.com
+        Bu çalışma, Mumladze28'in{' '}
+        <a href="https://sketchfab.com/3d-models/lowpoly-stylized-classroom-35762c5a787e40c8b1daae410c1429de" target="_blank" rel="noreferrer noopener">
+          "LowPoly Stylized Classroom"
+        </a>{' '}
+        modeline (
+        <a href="https://sketchfab.com/Mumladze28" target="_blank" rel="noreferrer noopener">
+          sketchfab.com/Mumladze28
         </a>
-        ), CC0: Patrik Pangerl, Rico Cilliers, James Ray Cock, Plat251, Dario Barresi ve Charlotte Baglioni. Duvar
-        resimleri, bayraklar, armut koltuklar, oyuncak rafı ve halılar kodla çizilmiştir.
+        ) dayanır; lisans{' '}
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer noopener">
+          CC-BY 4.0
+        </a>
+        . Değişiklikler: ön sıralar ve öğretmen masası çıkarıldı, dokular küçültüldü.
       </p>
       <h2>Yazı tipi</h2>
       <p>

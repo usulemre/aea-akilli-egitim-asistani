@@ -10,7 +10,7 @@
  * kaplar) çağırır; ayrı VR kuralı yoktur.
  */
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { OyunOdasi } from './Oda';
+import { Sinif } from './Sinif';
 import { Container, Content, Text } from '@react-three/uikit';
 import { GorunurModel } from './KatalogModeli';
 import { renkOnemli, type Etkinlik } from '../etkinlik/sema';
@@ -175,7 +175,7 @@ function VrSinif() {
       ))}
       {/* Oda yüklenene kadar yalnız masa görünür (VR'a giriş beklemez). */}
       <Suspense fallback={null}>
-        <OyunOdasi olcek={VR_OLCEK} zemin={ZEMIN_Y} />
+        <Sinif olcek={VR_OLCEK} zemin={ZEMIN_Y} />
       </Suspense>
     </group>
   );
