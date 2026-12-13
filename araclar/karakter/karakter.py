@@ -69,7 +69,8 @@ if ayar.get("hareketler"):
     bpy.ops.import_scene.gltf(filepath=hareket_yolu)
     yeni_nesneler = [o for o in bpy.data.objects if o not in once]
     kaynak = next(o for o in yeni_nesneler if o.type == "ARMATURE")
-    for ad, uzunluk in aktar(kaynak, hedef, ayar["hareketler"]):
+    for ad, uzunluk in aktar(kaynak, hedef, ayar["hareketler"], sabit=tuple(ayar.get("sabit_kemikler", ())), ek_donus=ayar.get("ek_donus"),
+                          eylem_sabit=ayar.get("eylem_sabit")):
         print("HAREKET", ad, uzunluk)
     for o in yeni_nesneler:
         bpy.data.objects.remove(o, do_unlink=True)

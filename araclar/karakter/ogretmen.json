@@ -1,7 +1,7 @@
 {
  "makro": {
   "gender": 0.0,
-  "age": 0.62,
+  "age": 0.5,
   "muscle": 0.45,
   "weight": 0.55,
   "proportions": 0.7,
@@ -14,7 +14,7 @@
    "african": 0.1
   }
  },
- "deri": "middleage_caucasian_female/middleage_caucasian_female.mhmat",
+ "deri": "young_caucasian_female/young_caucasian_female.mhmat",
  "parcalar": [
   [
    "Eyes",
@@ -24,7 +24,7 @@
   [
    "Eyebrows",
    "eyebrows",
-   "eyebrow001/eyebrow001.mhclo"
+   "eyebrow005/eyebrow005.mhclo"
   ],
   [
    "Eyelashes",
@@ -61,24 +61,65 @@
  "hareket_dosyasi": "indir/UAL1_Standard.glb",
  "hareketler": {
   "bekle": "Idle_Loop",
-  "konus": "Idle_Talking_Loop",
-  "uzan": "Interact",
-  "al": "PickUp_Table",
-  "dans": "Dance_Loop",
-  "yuru": "Walk_Loop",
-  "otur_konus": "Sitting_Talking_Loop"
+  "konus": "Idle_Talking_Loop"
  },
  "sekiller": [
+  "browInnerUp",
+  "cheekSquintLeft",
+  "cheekSquintRight",
   "eyeBlinkLeft",
   "eyeBlinkRight",
   "jawOpen",
   "mouthClose",
+  "mouthDimpleLeft",
+  "mouthDimpleRight",
   "mouthFunnel",
   "mouthPucker",
   "mouthSmileLeft",
   "mouthSmileRight",
   "mouthStretchLeft",
-  "mouthStretchRight",
-  "browInnerUp"
- ]
+  "mouthStretchRight"
+ ],
+ "sabit_kemikler": [
+  "root",
+  "pelvis",
+  "spine",
+  "neck",
+  "head",
+  "thigh",
+  "calf",
+  "foot",
+  "ball"
+ ],
+ "ek_donus": {
+  "bekle": [
+   [
+    [
+     "upperarm",
+     "lowerarm",
+     "hand",
+     "thumb",
+     "index",
+     "middle",
+     "ring",
+     "pinky"
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    -15
+   ]
+  ]
+ },
+ "eylem_sabit": {
+  "bekle": [
+   "thumb",
+   "index",
+   "middle",
+   "ring",
+   "pinky"
+  ]
+ }
 }

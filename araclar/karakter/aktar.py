@@ -34,8 +34,12 @@ def sira_hedef(iskelet):
     return sira
 
 
-def aktar(kaynak, hedef, eylemler, *, kok="pelvis"):
-    """kaynak, hedef: armature nesneleri. eylemler: {yeni_ad: kaynak_eylem_adi}. Hedefte yeni eylemler oluşur."""
+def aktar(kaynak, hedef, eylemler, *, kok="pelvis", sabit=(), ek_donus=None, eylem_sabit=None):
+    """kaynak, hedef: armature nesneleri. eylemler: {yeni_ad: kaynak_eylem_adi}. Hedefte yeni eylemler oluşur.
+    sabit: bu adlarla başlayan kemikler anahtarlanmaz, dinlenme duruşunda kalır (ör. dik gövde, düz bacaklar).
+    ek_donus: {eylem: [[kemik_onekleri], [eksen x,y,z], derece]} — o eylemde bu kemiklere dünya uzayında ek dönüş
+    (ör. kolları omuzdan biraz öne almak; zincirin hepsine aynı dönüş verilince kol bütün olarak döner).
+    eylem_sabit: {eylem: [kemik_onekleri]} — yalnız o eylemde dinlenmede kalacak ek kemikler (ör. beklerken gevşek parmaklar)."""
     sahne = bpy.context.scene
     es = _eslestir(kaynak, hedef)
     Wk, Wh = kaynak.matrix_world, hedef.matrix_world
@@ -115,6 +119,9 @@ def aktar(kaynak, hedef, eylemler, *, kok="pelvis"):
                 if ad in fark:
                     kpb = kaynak.pose.bones[es[ad]]
                     dunya = _don(Wk @ kpb.matrix) @ fark[ad]
+                    for onekler, eksen, derece in (ek_donus or {}).get(yeni_ad, []):
+                        if ad.lower().startswith(tuple(onekler)):
+                            dunya = Quaternion(Vector(eksen), math.radians(derece)) @ dunya
                     don = Ah.inverted() @ dunya
                     if ad == kok:
                         kayma = (Wk @ kpb.matrix).translation - kok_dinlen_k
@@ -124,6 +131,11 @@ def aktar(kaynak, hedef, eylemler, *, kok="pelvis"):
                 m = don.to_matrix().to_4x4()
                 m.translation = bas_konum
                 M[ad] = m
+                if ad.lower().startswith(sabit + tuple((eylem_sabit or {}).get(yeni_ad, ()))):
+                    # Sabit kemik: dinlenme duruşunda kalır; çocukları bu duruşa göre hesaplanır.
+                    m = ust @ dinlen_ic[ad]
+                    M[ad] = m
+                    continue
                 taban = dinlen_ic[ad].inverted() @ ust.inverted() @ m
                 pb = hedef.pose.bones[ad]
                 q = taban.to_quaternion()

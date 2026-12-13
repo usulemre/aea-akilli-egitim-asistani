@@ -7,18 +7,18 @@ import { useDurum, type Oyun } from '../oyun/oyun';
 import { konusmaDinle, konusuyorMu } from '../ses/ses';
 
 /**
- * Rehber öğretmen: masanın yanında durur, çocuğa bakar; yönergeyi ve geri bildirimi söylerken konuşma hareketi yapar,
- * ağzı oynar, ara doğruda başını sallayıp gülümser, etkinlik bitince sevinir (dans). Dokunulunca yönergeyi yeniden okur.
- * Olumsuz hareket ya da ifade bilerek yok.
+ * Rehber öğretmen: masanın yanında dik durur, gülümser, çocuğa bakar; yönergeyi ve geri bildirimi söylerken elleriyle
+ * konuşur ve ağzı oynar; ara doğruda ve etkinlik bitince başını sallayıp kocaman gülümser. Dokunulunca yönergeyi yeniden
+ * okur. Olumsuz hareket ya da ifade bilerek yok.
  *
  * Model: public/karakter/ogretmen.glb (MakeHuman + Quaternius hareketleri, CC0; bkz. LICENSE.txt).
- * Hareketler: bekle, konus, uzan, al, dans, yuru, otur_konus. Yüz şekilleri: göz kırpma, çene, ağız, gülümseme, kaş.
- * Gövde hareketi kayıtlı animasyondan; bakış, göz kırpma, ağız ve baş sallama her karede koddan eklenir.
+ * Hareketler: bekle, konus (yalnız kollar ve eller; gövde ve bacaklar dinlenme duruşunda, yani dik). Yüz şekilleri:
+ * göz kırpma, çene, ağız, gülümseme, yanak, kaş. Nefes, bakış, göz kırpma, ağız ve baş sallama her karede koddan.
  */
 
 const MODEL = `${import.meta.env.BASE_URL}karakter/ogretmen.glb`;
 
-type Hareket = 'bekle' | 'konus' | 'dans';
+type Hareket = 'bekle' | 'konus';
 
 function useKonusuyor() {
   return useSyncExternalStore(konusmaDinle, konusuyorMu);
@@ -54,11 +54,10 @@ const yumusat = (simdi: number, hedef: number, hiz: number, dt: number) => simdi
 export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, number]; boy: number }) {
   const { scene, animations } = useGLTF(MODEL);
   const kok = useRef<THREE.Group>(null);
-  const { actions, mixer } = useAnimations(animations, kok);
+  const { actions } = useAnimations(animations, kok);
   const konusuyor = useKonusuyor();
   const bitti = useDurum(oyun, (d) => d.bitti);
   const mesaj = useDurum(oyun, (d) => d.mesaj);
-  const [sevinc, setSevinc] = useState<number | null>(null);
 
   const olcek = useMemo(() => {
     // Model önceki bir yerleşimde ölçeklenmiş bir grubun içinde olabilir: dünya ölçeği karışmasın diye ayırıp ölç.
@@ -73,6 +72,13 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
   const sekil = useMemo(() => yuzSekilleri(scene), [scene]);
   const bas = useMemo(() => scene.getObjectByName('head') ?? null, [scene]);
   const boyun = useMemo(() => scene.getObjectByName('neck_01') ?? null, [scene]);
+  const gogus = useMemo(() => scene.getObjectByName('spine_03') ?? null, [scene]);
+  // Bu kemikler animasyonla güncellenmiyor (dinlenme duruşu); koddan eklenen dönüşler birikmesin diye her karede
+  // dinlenme dönüşünden başlanır.
+  const dinlenme = useMemo(
+    () => new Map([bas, boyun, gogus].filter((k): k is THREE.Object3D => !!k).map((k) => [k, k.quaternion.clone()])),
+    [bas, boyun, gogus],
+  );
 
   useEffect(() => {
     scene.traverse((o) => {
@@ -89,9 +95,10 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
   const olay = useRef({ salla: -10, gulumse: -10, gulumseSure: 0, simdi: 0 });
   useEffect(() => {
     if (bitti) {
-      setSevinc(Date.now());
-      olay.current.gulumse = olay.current.simdi;
-      olay.current.gulumseSure = 4;
+      const o = olay.current;
+      o.salla = o.simdi;
+      o.gulumse = o.simdi;
+      o.gulumseSure = 5;
     }
   }, [bitti]);
   useEffect(() => {
@@ -102,38 +109,21 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       o.gulumseSure = 2;
     }
   }, [mesaj]);
-  // Yeni oyun (tekrar/başka etkinlik): sevinç yarıda kalmasın.
-  useEffect(() => setSevinc(null), [oyun]);
-
-  const hareket: Hareket = sevinc ? 'dans' : konusuyor ? 'konus' : 'bekle';
+  const hareket: Hareket = konusuyor ? 'konus' : 'bekle';
   if (import.meta.env.DEV) (window as unknown as { __rehber: unknown }).__rehber = { actions, hareket, scene, olay };
 
   useEffect(() => {
     const a = actions[hareket];
     if (!a) return;
-    a.reset().fadeIn(0.4);
-    if (hareket === 'dans') {
-      a.setLoop(THREE.LoopRepeat, 3);
-      a.clampWhenFinished = false;
-    } else {
-      a.setLoop(THREE.LoopRepeat, Infinity);
-      // Aynı döngü hep aynı yerden başlamasın.
-      a.time = Math.random() * a.getClip().duration;
-    }
+    a.reset().fadeIn(0.5);
+    a.setLoop(THREE.LoopRepeat, Infinity);
+    // Aynı döngü hep aynı yerden başlamasın.
+    a.time = Math.random() * a.getClip().duration;
     a.play();
     return () => {
-      a.fadeOut(0.4);
+      a.fadeOut(0.5);
     };
   }, [actions, hareket]);
-
-  useEffect(() => {
-    if (hareket !== 'dans') return;
-    const bitince = (e: { action: THREE.AnimationAction }) => {
-      if (e.action === actions.dans) setSevinc(null);
-    };
-    mixer.addEventListener('finished', bitince);
-    return () => mixer.removeEventListener('finished', bitince);
-  }, [mixer, actions, hareket]);
 
   // Her kare: gövdeyi çocuğa çevir, başla bak, göz kırp, konuşurken ağzı oynat, ifadeyi yumuşakça değiştir.
   const g = useMemo(
@@ -154,7 +144,7 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       sonrakiGoz: 8,
       gozBitis: 0,
       cene: 0,
-      gulumseme: 0.25,
+      gulumseme: 0.5,
     }),
     [],
   );
@@ -176,6 +166,12 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       g.sonrakiGoz = t + 7 + Math.random() * 7;
     }
     const masayaBak = t < g.gozBitis;
+    for (const [kemik, q] of dinlenme) kemik.quaternion.copy(q);
+    // Nefes: göğüs çok hafif öne-arkaya (≈4 sn'de bir).
+    if (gogus) {
+      g.euler.set(Math.sin(t * 1.6) * 0.012, 0, 0);
+      gogus.quaternion.multiply(g.fark.setFromEuler(g.euler));
+    }
     if (bas) {
       bas.getWorldPosition(g.basKonum);
       g.hedef.copy(masayaBak ? g.masa : g.kamera).sub(g.basKonum).normalize();
@@ -187,7 +183,7 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       g.bakPitch = yumusat(g.bakPitch, pitch, 5, dt);
       // Baş sallama: iki kez, kısa ve yumuşak.
       const s = t - olay.current.salla;
-      const salla = s >= 0 && s < 0.9 ? Math.sin((s / 0.9) * Math.PI * 2) * 0.18 * (1 - s / 0.9) : 0;
+      const salla = s >= 0 && s < 1.1 ? Math.sin((s / 1.1) * Math.PI * 4) * 0.12 * (1 - s / 1.1) : 0;
       // Dönüş boyun (%35) ve başa (%65) paylaştırılır; kayıtlı hareketin üstüne eklenir.
       for (const [kemik, pay] of [
         [boyun, 0.35],
@@ -225,12 +221,16 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
     sekil('jawOpen', g.cene);
     sekil('mouthFunnel', konusuyor ? Math.max(0, Math.sin(t * 6.1)) * 0.25 : 0);
 
-    // İfade: hep hafif gülümser; ara doğruda ve başarıda daha çok.
+    // İfade: hep gülümser (0,5); ara doğruda ve başarıda kocaman (yanaklar da kalkar).
     const o = olay.current;
-    const gulumseHedef = t - o.gulumse < o.gulumseSure ? 0.7 : 0.25;
+    const gulumseHedef = t - o.gulumse < o.gulumseSure ? 0.85 : 0.5;
     g.gulumseme = yumusat(g.gulumseme, gulumseHedef, 4, dt);
     sekil('mouthSmileLeft', g.gulumseme);
     sekil('mouthSmileRight', g.gulumseme);
+    sekil('cheekSquintLeft', g.gulumseme * 0.6);
+    sekil('cheekSquintRight', g.gulumseme * 0.6);
+    sekil('mouthDimpleLeft', g.gulumseme * 0.3);
+    sekil('mouthDimpleRight', g.gulumseme * 0.3);
     sekil('browInnerUp', konusuyor ? 0.15 + Math.max(0, Math.sin(t * 2.3)) * 0.2 : 0);
   });
 
