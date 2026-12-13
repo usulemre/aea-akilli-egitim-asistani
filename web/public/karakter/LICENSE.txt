@@ -1,0 +1,16 @@
+Öğretmen karakteri / Teacher character
+=====================================
+
+ogretmen.glb ve ogretmen-portre.webp şu esere dayanır:
+
+This work is based on "Doctor"
+(https://sketchfab.com/3d-models/doctor-c15984fb185f4f34baf164c44d04dc34)
+by Stan (https://sketchfab.com/Stas_SayHallo)
+licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Değişiklikler / Changes:
+- Stetoskop çıkarıldı / stethoscope removed.
+- Dokular 1024 px WebP'ye küçültüldü, ağ meshopt ile sıkıştırıldı / textures resized to 1024 px WebP, meshopt compression.
+- Gözün dış parlak kabuğu yarı saydam yapıldı / outer eye shell made semi-transparent.
+- Duruş ve bütün hareketler AEA'da kodla eklendi (web/src/sahne/Rehber.tsx) / pose and all motion added in code.
+- ogretmen-portre.webp bu modelden çizildi / portrait rendered from this model.

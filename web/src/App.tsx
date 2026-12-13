@@ -10,7 +10,6 @@ import { EmegiGecenler } from './arayuz/EmegiGecenler';
 import { profilAl, profilUygula, zorlukUygula } from './arayuz/profil';
 import { taramaAcikMi, taramayiBaslat, yerelTaramaAyarla } from './arayuz/tarama';
 import { EtkinlikResmi, SABLON_RENGI, Simge } from './arayuz/Simge';
-import { AyicikResmi } from './arayuz/AyicikResmi';
 
 profilUygula(profilAl());
 taramayiBaslat();
@@ -144,7 +143,7 @@ function CocukUygulamasi() {
           Akıllı Eğitim Asistanı
         </p>
         <h1>{ben?.ad ? `${ben.ad}, hoş geldin!` : 'Oyna, dinle, öğren.'}</h1>
-        <p className="alt-baslik">Ayıcık öğretmen seni sınıfta bekliyor. Hazır olunca başla.</p>
+        <p className="alt-baslik">Öğretmenin seni sınıfta bekliyor. Hazır olunca başla.</p>
         <button
           className="basla-dugme"
           autoFocus
@@ -180,7 +179,13 @@ function CocukUygulamasi() {
         </nav>
         </div>
         <figure className="baslangic-ogretmen" aria-hidden="true">
-          <AyicikResmi />
+          <img
+            className="ogretmen-resmi"
+            src={`${import.meta.env.BASE_URL}karakter/ogretmen-portre.webp`}
+            alt=""
+            width={720}
+            height={900}
+          />
           <figcaption className="konusma-balonu">Merhaba! Birlikte oynayalım mı?</figcaption>
         </figure>
       </div>

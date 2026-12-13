@@ -56,8 +56,23 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </table>
       )}
       <p className="kucuk">3D model araması Powered by Poly Haven.</p>
-      <h2>Ayıcık öğretmen</h2>
-      <p>Rehber ayıcık, hareketleri ve ana sayfadaki çizimi bu projede kodla çizildi.</p>
+      <h2>Öğretmen karakteri</h2>
+      <p>
+        Bu çalışma, Stan'in{' '}
+        <a href="https://sketchfab.com/3d-models/doctor-c15984fb185f4f34baf164c44d04dc34" target="_blank" rel="noreferrer noopener">
+          "Doctor"
+        </a>{' '}
+        modeline (
+        <a href="https://sketchfab.com/Stas_SayHallo" target="_blank" rel="noreferrer noopener">
+          sketchfab.com/Stas_SayHallo
+        </a>
+        ) dayanır; lisans{' '}
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer noopener">
+          CC-BY 4.0
+        </a>
+        . Değişiklikler: stetoskop çıkarıldı, dokular küçültüldü, duruş ve bütün hareketler (el sallama, bakma, anlatma,
+        sevinme) bu projede kodla eklendi; ana sayfadaki resim bu modelden çizildi.
+      </p>
       <h2>VR odası</h2>
       <p>
         Mobilyalar, bitkiler, oyuncak ördek ve parke Poly Haven'dan (

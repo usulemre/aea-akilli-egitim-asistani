@@ -148,8 +148,9 @@ Planın §2, §3, §12 ve §14 bölümlerinde vardı, takvime yazılmamıştı. 
 - [x] Rehber karakter (ilk sürüm Kenney Mini Characters, gerçekçi değildi; yerini aşağıdaki aldı)
 - [x] Gerçekçi rehber öğretmen: MakeHuman/MPFB ile üretilmiş giyinik kadın öğretmen (CC0) + Quaternius Universal Animation Library hareketleri (CC0), Blender'da iskelete aktarıldı. 1,3 MB (38 bin üçgen, 2 hareket, 15 yüz şekli). Dik durur (gövde ve bacaklar dinlenme duruşunda, kayıtlı hareketten yalnız kollar/eller), hep gülümser, hafif nefes alır; konuşurken elleriyle konuşur ve ağzı hece ritminde oynar, 2–5 sn'de bir göz kırpar, başı ve boynu çocuğa döner, ara sıra masaya göz atar; ara doğruda ve başarıda baş sallar, kocaman gülümser (yanaklar kalkar). Ekranda masanın solunda yerde, VR'da gerçek boyda (1,65 m) masanın sol arkasında. Üretim betikleri `araclar/karakter`
 - [x] Çocuklara göre yeniden tasarım: insan öğretmen yerine beyaz önlüklü, papyonlu, sevimli ayıcık öğretmen (kodla; model dosyası yok). Masanın karşısında çocukla yüz yüze durur; açılışta ve dokununca el sallar, konuşurken ağzı ve eli oynar, ara doğruda baş sallar, bitişte zıplar. İnsan öğretmen modeli ve `araclar/karakter` betikleri kaldırıldı (git geçmişinde duruyor)
+- [x] Profesyonel görünüm: ayıcığın yerine stilize, beyaz önlüklü öğretmen (Sketchfab "Doctor", Stan, CC-BY 4.0; stetoskop çıkarıldı, 1,1 MB). Duruş, bakış, el sallama, anlatma, baş sallama ve sevinç kodla kemiklere verilir; ana sayfada aynı modelden portre
 - [x] Çocuk odası: açık mavi/krem duvarlar, renkli bayrak süsü, alfabe-sayı posteri, armut koltuklu okuma köşesi, renkli kutulu oyuncak rafı, oyun halıları (hepsi kodla); ekranda yalnız iki resim (sade)
-- [ ] Ağız hareketini kayıtlı sesin şiddetinden almak (şimdi yaklaşık ritim); başka hayvan seçenekleri (tavşan, baykuş)
+- [ ] Konuşurken ağız hareketi (modelde çene kemiği yok: yüz şekli eklemek gerekir); göz kırpma
 - [ ] Gerçek Quest'te 72 fps, el takibi kararlılığı, çocuk denemesi 🥽
 
 ## Aşama 8 – Ses ve erişilebilirlik
