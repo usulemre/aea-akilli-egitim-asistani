@@ -71,11 +71,12 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
       </p>
       <h2>VR odası</h2>
       <p>
-        VR odasındaki mobilyalar KayKit: Furniture Bits paketinden: Kay Lousberg (
-        <a href="https://www.kaylousberg.com" target="_blank" rel="noreferrer noopener">
-          kaylousberg.com
+        Mobilyalar, bitkiler, oyuncak ördek ve parke Poly Haven'dan (
+        <a href="https://polyhaven.com" target="_blank" rel="noreferrer noopener">
+          polyhaven.com
         </a>
-        ), CC0. Duvar resimleri ve parke kodla çizilmiştir.
+        ), CC0: Kuutti Siitonen, Amin, Patrik Pangerl, Rico Cilliers, James Ray Cock, Plat251, Dario Barresi ve Charlotte
+        Baglioni. Duvar resimleri, çerçeveler ve halılar kodla çizilmiştir.
       </p>
       <h2>Yazı tipi</h2>
       <p>

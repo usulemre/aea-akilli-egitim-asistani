@@ -69,7 +69,7 @@ VR destekleyen tarayıcıda (Quest Browser) etkinlik ekranında 🥽 düğmesi g
 - VR paneli (`VrPanel`, @react-three/uikit): masanın arkasında göz hizasında; yönerge, başarı kartı ve etkinlik listesi. Seçim ve tekrar 3D tuvali yeniden kurmaz (VR oturumu kapanmasın diye).
 - Yazı tipi: uikit'in hazır yazı tiplerinde Türkçe harfler eksik. `public/yazitipi/roboto-tr-*.json`, Roboto 2.138 (Apache-2.0) TTF'inden üretildi: `node scripts/yazitipi-uret.mjs <Roboto-Medium.ttf> <Roboto-Bold.ttf>` (TTF'ler depoda tutulmaz; googlefonts/roboto-2 v2.138 `roboto-unhinted.zip`). Yeni karakter gerekirse betikteki `KARAKTERLER`'e ekleyip yeniden üretin.
 - Rehber öğretmen (`sahne/Rehber.tsx`): `public/karakter/ogretmen.glb` (MakeHuman + Quaternius hareketleri, CC0; `LICENSE.txt`). Gövde hareketi kayıtlı animasyondan (`bekle`, `konus`, `dans`…), bakış, göz kırpma, ağız ve baş sallama her karede koddan. Model `araclar/karakter` betikleriyle Blender'da yeniden üretilir.
-- VR odası (`sahne/Oda.tsx`): mobilyalar `public/oda/kaykit` (KayKit Furniture Bits, CC0, lisans dosyası yanında). KayKit modelleri ~1,5 kat büyük çizilmiş, `KAYKIT = 0.65` ile gerçek boya çevrilir; ölçüler metre.
+- VR odası (`sahne/Oda.tsx`): mobilyalar ve parke `public/oda/polyhaven` (Poly Haven, CC0; yazarlar `LICENSE.txt`'de). Modeller gerçek ölçüde (metre), `gltf-transform optimize --compress meshopt --texture-compress webp --texture-size 512` ile küçültüldü. Masaüstü sahne aynı odayı `sade` ile (eşyasız) kullanır.
 - Önbellek: VR parçası ve yazı tipleri ön önbelleğe girmez (her cihaza inmesin); ilk VR açılışında iner ve çevrimdışı için saklanır.
 - Gerçek cihazda ölçülecekler (72 fps, el takibi kararlılığı) yol haritasında 🥽 ile işaretli.
 

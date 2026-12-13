@@ -1,16 +1,15 @@
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 
 /**
- * VR oyun ve öğrenme odası. Mobilya: KayKit Furniture Bits (Kay Lousberg, CC0; public/oda/kaykit).
+ * VR oyun ve öğrenme odası. Mobilya ve parke: Poly Haven (CC0; public/oda/polyhaven, yazarlar LICENSE.txt'de).
+ * Modeller gerçek ölçüde (metre), dokular 512 px WebP. Çerçeveler, resimler ve halılar kodla çizilir.
  * Ölçüler metre cinsinden; odanın kökü masanın ortasının altında, zeminde. Çağıran `olcek` ile sahne birimine çevirir.
- * Quest için: tek ortak doku (15 KB), gerçek zamanlı gölge yok; mobilya altındaki yumuşak gölgeler sabit dokudur.
+ * Quest için: gerçek zamanlı gölge yok; mobilya altındaki yumuşak gölgeler sabit dokudur.
  */
 
-const KOK = `${import.meta.env.BASE_URL}oda/kaykit/`;
-/** KayKit modelleri ~1,5 kat büyük çizilmiş (tek kişilik yatak 3 birim): gerçek boya çevirir. */
-const KAYKIT = 0.65;
+const KOK = `${import.meta.env.BASE_URL}oda/polyhaven/`;
 
 // Oda sınırları (m): çocuk masanın önünde (z ≈ +0,7) oturur, arka duvara bakar.
 const SOL = -2.6;
@@ -36,47 +35,70 @@ interface Esya {
   yer: Yer;
   /** Y ekseninde dönüş (derece). */
   don?: number;
-  /** Ek boy çarpanı (KAYKIT üstüne). */
-  boy?: number;
-  /** Altına yumuşak gölge [genişlik, derinlik] (m). Duvardaki eşyalarda yok. */
+  /** Altına yumuşak gölge [genişlik, derinlik] (m). */
   golge?: [number, number];
-  /** Çerçevenin içine kodla çizilmiş resim ve iç boyutu (m). */
-  resim?: { tur: ResimTuru; boyut: [number, number] };
+}
+
+/** Duvarda kodla çizilmiş çerçeveli resim (iç boyut, m). */
+interface Tablo {
+  tur: ResimTuru;
+  yer: Yer;
+  don?: number;
+  boyut: [number, number];
+}
+
+/** Zemine serili yuvarlak/dikdörtgen halı. */
+interface Hali {
+  yer: Yer;
+  boyut: [number, number];
+  don?: number;
+  yuvarlak?: boolean;
+  renk: [string, string];
 }
 
 const ESYALAR: Esya[] = [
-  // Arka duvar: kitaplık + dolap, üstte resimler.
-  { ad: 'cabinet_medium_decorated', yer: [-1.25, 0, ARKA + 0.35], golge: [1.4, 0.7] },
-  { ad: 'cabinet_small_decorated', yer: [0.15, 0, ARKA + 0.38], golge: [0.75, 0.75] },
-  { ad: 'cactus_medium_A', yer: [1.05, 0, ARKA + 0.4], golge: [0.6, 0.6] },
-  { ad: 'pictureframe_large_B', yer: [1.35, 1.6, ARKA + 0.01], resim: { tur: 'ev', boyut: [1.12, 0.62] } },
-  { ad: 'shelf_B_small_decorated', yer: [0.15, 1.55, ARKA + 0.17] },
-  // Sol: pencere önünde okuma köşesi.
-  { ad: 'rug_oval_A', yer: [-1.75, 0, -1.35], don: 35, golge: undefined },
-  { ad: 'armchair_pillows', yer: [-1.85, 0, -1.6], don: 40, golge: [1.2, 1.1] },
-  { ad: 'lamp_standing', yer: [-2.3, 0, -2.25], golge: [0.6, 0.6] },
-  { ad: 'table_small', yer: [-1.05, 0, -1.95], don: 10, golge: [0.65, 0.65] },
-  { ad: 'book_set', yer: [-1.05, 0.65 + 0.08, -1.95], don: 25 },
-  { ad: 'cactus_small_B', yer: [-2.3, 0, 0.9], golge: [0.35, 0.35] },
-  // Sağ: kanepe, üstünde raf ve resimler.
-  { ad: 'rug_rectangle_stripes_B', yer: [1.75, 0, -0.2], don: 90 },
-  { ad: 'couch_pillows', yer: [SAG - 0.55, 0, -0.2], don: -90, golge: [1.1, 2.0] },
-  { ad: 'shelf_B_large_decorated', yer: [SAG - 0.17, 1.45, -0.2], don: -90 },
-  { ad: 'pictureframe_medium', yer: [SAG - 0.01, 1.25, -1.55], don: -90, resim: { tur: 'cicek', boyut: [0.36, 0.48] } },
-  { ad: 'pictureframe_small_A', yer: [SAG - 0.01, 1.3, 1.1], don: -90, resim: { tur: 'gunes', boyut: [0.24, 0.3] } },
-  { ad: 'table_small', yer: [SAG - 0.4, 0, 1.2], golge: [0.65, 0.65] },
-  { ad: 'lamp_table', yer: [SAG - 0.4, 0.65, 1.2] },
-  // Çocuğun arkası: alçak masa, sandalye.
-  { ad: 'table_low', yer: [-1.4, 0, ON - 0.6], golge: [1.6, 1.0] },
-  { ad: 'chair_A_wood', yer: [0.2, 0, ON - 0.45], don: 200, golge: [0.55, 0.55] },
-  { ad: 'pictureframe_small_C', yer: [-1.4, 1.3, ON - 0.01], don: 180, resim: { tur: 'gunes', boyut: [0.24, 0.24] } },
+  // Arka duvar: alçak ahşap konsol; üstünde bitki ve oyuncak ördek.
+  { ad: 'modern_wooden_cabinet', yer: [0, 0, ARKA + 0.3], golge: [2.5, 0.6] },
+  { ad: 'potted_plant_04', yer: [-0.85, 0.68, ARKA + 0.3], don: 20 },
+  { ad: 'rubber_duck_toy', yer: [0.9, 0.68, ARKA + 0.3], don: 25 },
+  // Sol arka köşe: pencere yanında okuma köşesi.
+  { ad: 'mid_century_lounge_chair', yer: [-1.85, 0, -1.75], don: 40, golge: [1.0, 1.1] },
+  { ad: 'side_table_01', yer: [-1.0, 0, -2.15], don: 10, golge: [0.6, 0.5] },
+  { ad: 'potted_plant_02', yer: [-2.2, 0, -2.25], golge: [0.7, 0.7] },
+  // Sağ duvar: çekmeceli dolap.
+  { ad: 'vintage_wooden_drawer_01', yer: [SAG - 0.5, 0, -1.65], don: -90, golge: [1.8, 1.0] },
+  { ad: 'potted_plant_04', yer: [SAG - 0.5, 1.09, -2.2], don: -40 },
+  // Çocuğun arkası: alçak sehpa.
+  { ad: 'modern_coffee_table_01', yer: [-1.3, 0, ON - 0.75], don: 90, golge: [1.2, 0.6] },
+];
+
+const TABLOLAR: Tablo[] = [
+  { tur: 'ev', yer: [0, 1.55, ARKA], boyut: [1.1, 0.62] },
+  { tur: 'cicek', yer: [SAG, 1.6, -1.5], don: -90, boyut: [0.4, 0.52] },
+  { tur: 'gunes', yer: [SAG, 1.5, 0.3], don: -90, boyut: [0.32, 0.32] },
+  { tur: 'gunes', yer: [-1.3, 1.4, ON], don: 180, boyut: [0.3, 0.3] },
+];
+
+const HALILAR: Hali[] = [
+  { yer: [-1.65, 0, -1.6], boyut: [1.7, 1.4], don: 35, yuvarlak: true, renk: ['#e9b872', '#f6dcae'] },
+  { yer: [1.55, 0, 0.5], boyut: [1.1, 1.7], renk: ['#8fb8a8', '#e8f0ea'] },
 ];
 
 /**
  * @param sade ekranda: yalnız duvar, zemin, pencere ve arka duvardaki resim (masanın çevresinde dikkat dağıtan eşya yok)
  */
 export function OyunOdasi({ olcek, zemin, sade = false }: { olcek: number; zemin: number; sade?: boolean }) {
-  const zeminDokusu = useMemo(parkeDokusu, []);
+  const [parkeRenk, parkeNormal] = useTexture([`${KOK}parke_renk.jpg`, `${KOK}parke_normal.jpg`]);
+  const zeminDokulari = useMemo(() => {
+    for (const d of [parkeRenk, parkeNormal]) {
+      d.wrapS = d.wrapT = THREE.RepeatWrapping;
+      // Doku ~2 m'lik zemini kaplar.
+      d.repeat.set((SAG - SOL) / 2, (ON - ARKA) / 2);
+      d.anisotropy = 8;
+    }
+    parkeRenk.colorSpace = THREE.SRGBColorSpace;
+    return { renk: parkeRenk, normal: parkeNormal };
+  }, [parkeRenk, parkeNormal]);
   const golgeDokusu = useMemo(yumusakGolge, []);
   const gen = SAG - SOL;
   const der = ON - ARKA;
@@ -84,11 +106,12 @@ export function OyunOdasi({ olcek, zemin, sade = false }: { olcek: number; zemin
   const ortaZ = (ON + ARKA) / 2;
   return (
     <group position={[0, zemin, 0]} scale={olcek}>
-      {/* Zemin: kodla çizilmiş açık meşe parke. */}
+      {/* Zemin: Poly Haven laminat parke. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ortaX, 0, ortaZ]} receiveShadow>
         <planeGeometry args={[gen, der]} />
-        <meshStandardMaterial map={zeminDokusu} roughness={0.8} />
+        <meshStandardMaterial map={zeminDokulari.renk} normalMap={zeminDokulari.normal} normalScale={[0.6, 0.6]} roughness={0.55} />
       </mesh>
+      {!sade && HALILAR.map((h, i) => <HaliModeli key={i} {...h} />)}
       {/* Tavan ve tavan lambası. */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[ortaX, TAVAN, ortaZ]}>
         <planeGeometry args={[gen, der]} />
@@ -113,34 +136,87 @@ export function OyunOdasi({ olcek, zemin, sade = false }: { olcek: number; zemin
       <directionalLight position={[-6, 4, -1]} target-position={[0, 0, 0]} intensity={0.9} color="#fff1d6" />
       <pointLight position={[-2.3, 1.55, -2.25]} intensity={0.8} distance={3.5} decay={2} color="#ffd59a" />
 
-      {(sade ? ESYALAR.filter((e) => e.ad === 'pictureframe_large_B') : ESYALAR).map((e, i) => (
-        <group key={i}>
-          {e.golge && (
-            <mesh rotation={[-Math.PI / 2, 0, ((e.don ?? 0) * Math.PI) / 180]} position={[e.yer[0], 0.004, e.yer[2]]}>
-              <planeGeometry args={[e.golge[0] * 1.35, e.golge[1] * 1.35]} />
-              <meshBasicMaterial map={golgeDokusu} transparent depthWrite={false} opacity={0.55} />
-            </mesh>
-          )}
-          <Mobilya ad={e.ad} yer={e.yer} don={e.don} boy={e.boy} />
-          {e.resim && <Resim tur={e.resim.tur} boyut={e.resim.boyut} yer={e.yer} don={e.don} />}
-        </group>
+      {(sade ? TABLOLAR.slice(0, 1) : TABLOLAR).map((r, i) => (
+        <Cerceve key={i} {...r} />
       ))}
+      {!sade &&
+        ESYALAR.map((e, i) => (
+          <group key={i}>
+            {e.golge && (
+              <mesh rotation={[-Math.PI / 2, 0, ((e.don ?? 0) * Math.PI) / 180]} position={[e.yer[0], 0.006, e.yer[2]]}>
+                <planeGeometry args={[e.golge[0] * 1.35, e.golge[1] * 1.35]} />
+                <meshBasicMaterial map={golgeDokusu} transparent depthWrite={false} opacity={0.55} />
+              </mesh>
+            )}
+            <Mobilya ad={e.ad} yer={e.yer} don={e.don} />
+          </group>
+        ))}
     </group>
   );
 }
 
 type ResimTuru = 'ev' | 'cicek' | 'gunes';
 
-/** Çerçevenin önüne, çocuk resmi tarzında basit bir resim. */
-function Resim({ tur, boyut, yer, don = 0 }: { tur: ResimTuru; boyut: [number, number]; yer: Yer; don?: number }) {
+/** Duvarda ahşap çerçeveli, çocuk resmi tarzında bir tablo (kodla). */
+function Cerceve({ tur, boyut, yer, don = 0 }: Tablo) {
   const doku = useMemo(() => resimDokusu(tur, boyut[0] / boyut[1]), [tur, boyut]);
-  const a = (don * Math.PI) / 180;
-  // Çerçevenin kökü arka yüzde, ön yüzü 0,2 birim × 0,65 = 0,13 m önde; resim kenarlığın hemen arkasında.
-  const ileri = 0.122;
+  const [g, y] = boyut;
+  const k = 0.05; // kenar kalınlığı
+  const d = 0.035; // derinlik
   return (
-    <mesh position={[yer[0] + Math.sin(a) * ileri, yer[1], yer[2] + Math.cos(a) * ileri]} rotation={[0, a, 0]}>
-      <planeGeometry args={boyut} />
-      <meshBasicMaterial map={doku} toneMapped={false} />
+    <group position={yer} rotation={[0, (don * Math.PI) / 180, 0]}>
+      <mesh position={[0, 0, d / 2]}>
+        <planeGeometry args={boyut} />
+        <meshBasicMaterial map={doku} toneMapped={false} />
+      </mesh>
+      {[
+        [0, y / 2 + k / 2, g + 2 * k, k],
+        [0, -y / 2 - k / 2, g + 2 * k, k],
+        [-g / 2 - k / 2, 0, k, y],
+        [g / 2 + k / 2, 0, k, y],
+      ].map(([x, yy, w, h], i) => (
+        <mesh key={i} position={[x, yy, d / 2]}>
+          <boxGeometry args={[w, h, d]} />
+          <meshStandardMaterial color="#b98a5e" roughness={0.55} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Zemine serili halı: kenarı koyu, içi açık, ince desenli (kodla). */
+function HaliModeli({ yer, boyut, don = 0, yuvarlak = false, renk }: Hali) {
+  const doku = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d')!;
+    x.fillStyle = renk[0];
+    x.fillRect(0, 0, 256, 256);
+    x.fillStyle = renk[1];
+    if (yuvarlak) {
+      x.beginPath();
+      x.arc(128, 128, 104, 0, Math.PI * 2);
+      x.fill();
+      x.strokeStyle = renk[0];
+      x.lineWidth = 6;
+      for (const r of [70, 40]) {
+        x.beginPath();
+        x.arc(128, 128, r, 0, Math.PI * 2);
+        x.stroke();
+      }
+    } else {
+      x.fillRect(22, 22, 212, 212);
+      x.fillStyle = renk[0];
+      for (let i = 0; i < 6; i++) x.fillRect(40, 48 + i * 32, 176, 8);
+    }
+    const d = new THREE.CanvasTexture(c);
+    d.colorSpace = THREE.SRGBColorSpace;
+    return d;
+  }, [renk, yuvarlak]);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, (don * Math.PI) / 180]} position={[yer[0], 0.003, yer[2]]} scale={[boyut[0], boyut[1], 1]}>
+      {yuvarlak ? <circleGeometry args={[0.5, 48]} /> : <planeGeometry args={[1, 1]} />}
+      <meshStandardMaterial map={doku} roughness={1} />
     </mesh>
   );
 }
@@ -232,10 +308,10 @@ function resimDokusu(tur: ResimTuru, oran: number) {
   return t;
 }
 
-function Mobilya({ ad, yer, don = 0, boy = 1 }: { ad: string; yer: Yer; don?: number; boy?: number }) {
-  const { scene } = useGLTF(`${KOK}${ad}.gltf`);
+function Mobilya({ ad, yer, don = 0 }: { ad: string; yer: Yer; don?: number }) {
+  const { scene } = useGLTF(`${KOK}${ad}.glb`);
   const kopya = useMemo(() => scene.clone(true), [scene]);
-  return <primitive object={kopya} position={yer} rotation={[0, (don * Math.PI) / 180, 0]} scale={KAYKIT * boy} />;
+  return <primitive object={kopya} position={yer} rotation={[0, (don * Math.PI) / 180, 0]} />;
 }
 
 function Duvar({ yer, gen, don = 0, renk }: { yer: Yer; gen: number; don?: number; renk: string }) {
@@ -304,46 +380,6 @@ function Kapi({ yer }: { yer: Yer }) {
       </mesh>
     </group>
   );
-}
-
-/** Açık meşe parke dokusu (kodla; lisans gerekmez). */
-function parkeDokusu() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const g = c.getContext('2d')!;
-  const tahta = 64;
-  let tohum = 7;
-  const rast = () => ((tohum = (tohum * 16807) % 2147483647) / 2147483647);
-  for (let y = 0; y < 512; y += tahta) {
-    let x = -Math.floor(rast() * 256);
-    while (x < 512) {
-      const uzun = 180 + rast() * 160;
-      const ton = 200 + rast() * 22;
-      g.fillStyle = `rgb(${ton + 22}, ${ton - 8}, ${ton - 52})`;
-      g.fillRect(x, y, uzun, tahta);
-      // Damar
-      g.strokeStyle = 'rgba(150, 105, 60, 0.12)';
-      for (let d = 0; d < 4; d++) {
-        g.beginPath();
-        const dy = y + 8 + rast() * (tahta - 16);
-        g.moveTo(x, dy);
-        g.bezierCurveTo(x + uzun / 3, dy + 4, x + (2 * uzun) / 3, dy - 4, x + uzun, dy);
-        g.stroke();
-      }
-      g.fillStyle = 'rgba(120, 80, 45, 0.35)';
-      g.fillRect(x, y, 2, tahta);
-      x += uzun;
-    }
-    g.fillStyle = 'rgba(120, 80, 45, 0.3)';
-    g.fillRect(0, y, 512, 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2.6, 2.3);
-  t.anisotropy = 4;
-  return t;
 }
 
 /** Masa üstü için geniş tahtalı ahşap dokusu (kodla; lisans gerekmez). Tahtalar x ekseni boyunca. */
