@@ -1,12 +1,9 @@
 Poly Haven varlıkları — CC0 1.0 (kamu malı). https://polyhaven.com/license
 Atıf zorunlu değildir; teşekkür olarak yazarlar aşağıdadır. Dosyalar küçültülmüştür (meshopt, WebP 512 px).
 
-mid_century_lounge_chair      Kuutti Siitonen    https://polyhaven.com/a/mid_century_lounge_chair
-modern_coffee_table_01        Amin               https://polyhaven.com/a/modern_coffee_table_01
 modern_wooden_cabinet         Patrik Pangerl     https://polyhaven.com/a/modern_wooden_cabinet
 potted_plant_02               Rico Cilliers      https://polyhaven.com/a/potted_plant_02
 potted_plant_04               James Ray Cock     https://polyhaven.com/a/potted_plant_04
 rubber_duck_toy               Plat251            https://polyhaven.com/a/rubber_duck_toy
 side_table_01                 James Ray Cock     https://polyhaven.com/a/side_table_01
-vintage_wooden_drawer_01      James Ray Cock     https://polyhaven.com/a/vintage_wooden_drawer_01
 laminate_floor_02 (parke_*)   Dario Barresi, Charlotte Baglioni   https://polyhaven.com/a/laminate_floor_02

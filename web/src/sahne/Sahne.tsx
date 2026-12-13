@@ -106,12 +106,14 @@ function oyunKimligi(o: Oyun) {
 /** Ekranda masa üstü y=0, zemin y=-1,6. Oda ve öğretmen bu masaya göre gerçek oranda: masa 0,62 m → 2,58 birim/m. */
 const EKRAN_ZEMIN = -1.6;
 const EKRAN_OLCEK = -EKRAN_ZEMIN / MASA_YUKSEKLIGI;
-// Ekranda masanın arkasında, çocuğun karşısında (biraz solda) duran öğretmen; masa üstü nesneleri kapatmaz.
-const REHBER_EKRAN = { yer: [-2.6, EKRAN_ZEMIN, -3.7] as [number, number, number], boy: 1.65 * EKRAN_OLCEK };
+// Ekranda masanın karşısında, hafif solda: bire bir derste olduğu gibi çocuğun karşısında durur; baş, papyon ve kollar
+// masanın üstünden görünür, masa üstündeki nesneleri kapatmaz (nesneler z ≥ -2,1'de, ayıcık arkada).
+const REHBER_EKRAN = { yer: [-2.4, EKRAN_ZEMIN, -3.6] as [number, number, number], boy: 1.45 * EKRAN_OLCEK };
 // VR'da gerçek boyda (1,65 m) bir öğretmen: masanın sol arkasında, çocuğa yarım dönük; masaya yaslanmaz.
 const REHBER_VR = {
-  yer: [-1.25 * VR_OLCEK, -MASA_YUKSEKLIGI * VR_OLCEK, -0.95 * VR_OLCEK] as [number, number, number],
-  boy: 1.65 * VR_OLCEK,
+  // Masanın karşısında, VR panelinin solunda (~1,2 m uzakta): çocuk boyunda, yüz yüze; nesneleri ve paneli kapatmaz.
+  yer: [-0.6 * VR_OLCEK, -MASA_YUKSEKLIGI * VR_OLCEK, -0.72 * VR_OLCEK] as [number, number, number],
+  boy: 1.05 * VR_OLCEK,
 };
 
 /** Kamerayı masaya bakacak şekilde ayarlar; dikey ekranlarda (telefon) geri çekilir. */

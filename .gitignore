@@ -32,9 +32,8 @@ models/
 *.glb
 *.gltf
 !docs/**
-# Sitenin kendi sabit modelleri (oda, rehber karakter) depoda durur
+# Sitenin kendi sabit modelleri (oda) depoda durur
 !web/public/oda/**
-!web/public/karakter/**
 
 # Yerel geliştirme verisi
 .veri/
@@ -46,4 +45,3 @@ api/foto_depo/
 isci/.modeller/
 isci/.venv/
 web/.test/
-araclar/karakter/indir/

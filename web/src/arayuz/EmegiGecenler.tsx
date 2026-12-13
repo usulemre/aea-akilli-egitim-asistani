@@ -56,27 +56,16 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </table>
       )}
       <p className="kucuk">3D model araması Powered by Poly Haven.</p>
-      <h2>Rehber karakter</h2>
-      <p>
-        Rehber öğretmen MakeHuman topluluğunun CC0 varlıklarıyla (insan modeli, deri, saç, kıyafet; yüz ifadeleri
-        "Faceunits 01") MPFB ile üretildi:{' '}
-        <a href="http://www.makehumancommunity.org" target="_blank" rel="noreferrer noopener">
-          makehumancommunity.org
-        </a>
-        . Hareketleri Quaternius'un Universal Animation Library paketinden (
-        <a href="https://quaternius.com" target="_blank" rel="noreferrer noopener">
-          quaternius.com
-        </a>
-        ), CC0.
-      </p>
+      <h2>Ayıcık öğretmen</h2>
+      <p>Rehber ayıcık, hareketleri ve ana sayfadaki çizimi bu projede kodla çizildi.</p>
       <h2>VR odası</h2>
       <p>
         Mobilyalar, bitkiler, oyuncak ördek ve parke Poly Haven'dan (
         <a href="https://polyhaven.com" target="_blank" rel="noreferrer noopener">
           polyhaven.com
         </a>
-        ), CC0: Kuutti Siitonen, Amin, Patrik Pangerl, Rico Cilliers, James Ray Cock, Plat251, Dario Barresi ve Charlotte
-        Baglioni. Duvar resimleri, çerçeveler ve halılar kodla çizilmiştir.
+        ), CC0: Patrik Pangerl, Rico Cilliers, James Ray Cock, Plat251, Dario Barresi ve Charlotte Baglioni. Duvar
+        resimleri, bayraklar, armut koltuklar, oyuncak rafı ve halılar kodla çizilmiştir.
       </p>
       <h2>Yazı tipi</h2>
       <p>
