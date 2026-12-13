@@ -5,6 +5,7 @@ import { denemeKaydet } from '../ilerleme/kayit';
 import { tanimaPrototipleri } from '../api/icerik';
 import { kameraAc, kameraHataMetni, kameraKapat, dosyadanGoruntu } from '../yz/kamera';
 import { Kararlilik, K2_MODEL, Tanici, yanlisMetni, type KareSonucu } from '../yz/tanici';
+import { Simge } from './Simge';
 
 interface Props {
   etkinlik: Etkinlik;
@@ -167,14 +168,14 @@ export function GosterEkrani({ etkinlik, tekrar, menuyeDon }: Props) {
   return (
     <div className="etkinlik">
       <header className="ust-cubuk">
-        <button className="yuvarlak-dugme" onClick={menuyeDon} aria-label="Etkinliklere dön">
-          🏠
+        <button className="yuvarlak-dugme" onClick={menuyeDon} aria-label="Etkinliklere dön" title="Etkinliklere dön">
+          <Simge ad="ev" />
         </button>
         <p className="yonerge" aria-live="polite">
           {etkinlik.yonerge}
         </p>
         <button className="dinle-dugme" onClick={() => konus(etkinlik.yonerge)} aria-label="Yönergeyi tekrar dinle">
-          🔊 <span>Tekrar dinle</span>
+          <Simge ad="ses" /> <span>Tekrar dinle</span>
         </button>
       </header>
 

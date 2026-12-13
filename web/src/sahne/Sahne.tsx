@@ -9,7 +9,9 @@ import type { Girdi } from '../ilerleme/kayit';
 import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
-import { DelikModeli, RAF_Y, RafModeli, SinifOrtami, TabanModeli, EslesmeModeli } from './Kaplar';
+import { DelikModeli, RAF_Y, RafModeli, TabanModeli, EslesmeModeli } from './Kaplar';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ahsapDokusu, OyunOdasi } from './Oda';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
 import { Rehber, useRehberAcik } from './Rehber';
 
@@ -40,18 +42,22 @@ export function Sahne({
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ fov: 40, near: 0.1, far: 60, position: [0, 6.4, 6.2] }}
+      camera={{ fov: 44, near: 0.1, far: 60, position: [0, 4.6, 7.4] }}
       style={{ touchAction: 'none' }}
       role="img"
       aria-label={`Oyun masası: ${oyun.etkinlik.yonerge}`}
       onPointerMissed={() => oyun.isaret(null)}
     >
-      <color attach="background" args={['#eef4f7']} />
-      <hemisphereLight args={['#ffffff', '#b9c7cf', 0.9]} />
+      <color attach="background" args={['#efe7da']} />
+      <OrtamIsigi />
+      <hemisphereLight args={['#fff8ee', '#c8b8a2', 0.3]} />
       <directionalLight
         castShadow
-        position={[3, 8, 4]}
-        intensity={1.6}
+        position={[-5, 9, 3]}
+        intensity={1.5}
+        color="#fff4e2"
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-6}
         shadow-camera-right={6}
@@ -71,7 +77,12 @@ export function Sahne({
         <FizikAdimi />
         {el && <ElSurucu oyun={oyun} />}
         <HazirBildir hazir={hazir} />
-        {!vr && <SinifOrtami />}
+        {!vr && (
+          <Suspense fallback={null}>
+            <OyunOdasi olcek={EKRAN_OLCEK} zemin={EKRAN_ZEMIN} sade />
+          </Suspense>
+        )}
+        {!vr && <MasaAyaklari />}
         <Masa />
         {oyun.etkinlik.kaplar.map((k) => (
           <KapModeli key={k.id} kap={k} oyun={oyun} />
@@ -92,26 +103,26 @@ function oyunKimligi(o: Oyun) {
   return oyunNo.get(o)!;
 }
 
-/** Kamerayı masaya bakacak şekilde ayarlar; dikey ekranlarda (telefon) geri çekilir. */
-/**
- * Rehberin yeri. Ekranda: masanın arka sol köşesinde küçük bir figür (nesneler x ±3,6, z ±2,1 içinde kalır;
- * masa ±4,2 × ±2,6). VR'da: masanın sol arka köşesinin yanında (masa kapatmaz), ~1,9 m uzakta, boyu 1 m (iri baş yakından ürkütmesin).
- */
-// Ekranda masanın sol yanında, yerde duran öğretmen (masa üstü nesnelerin alanına girmez).
-const REHBER_EKRAN = { yer: [-5.4, -2.3, -0.5] as [number, number, number], boy: 4.6 };
+/** Ekranda masa üstü y=0, zemin y=-1,6. Oda ve öğretmen bu masaya göre gerçek oranda: masa 0,62 m → 2,58 birim/m. */
+const EKRAN_ZEMIN = -1.6;
+const EKRAN_OLCEK = -EKRAN_ZEMIN / MASA_YUKSEKLIGI;
+// Ekranda masanın arkasında, çocuğun karşısında (biraz solda) duran öğretmen; masa üstü nesneleri kapatmaz.
+const REHBER_EKRAN = { yer: [-2.6, EKRAN_ZEMIN, -3.7] as [number, number, number], boy: 1.65 * EKRAN_OLCEK };
 // VR'da gerçek boyda (1,65 m) bir öğretmen: masanın sol arkasında, çocuğa yarım dönük; masaya yaslanmaz.
 const REHBER_VR = {
   yer: [-1.25 * VR_OLCEK, -MASA_YUKSEKLIGI * VR_OLCEK, -0.95 * VR_OLCEK] as [number, number, number],
   boy: 1.65 * VR_OLCEK,
 };
 
+/** Kamerayı masaya bakacak şekilde ayarlar; dikey ekranlarda (telefon) geri çekilir. */
 function KameraAyari() {
   const { camera, size } = useThree();
   useEffect(() => {
     const oran = size.width / size.height;
-    const uzaklik = oran < 1 ? 0.9 + (1 - oran) * 1.6 : oran < 1.4 ? 1.02 : 0.88;
-    camera.position.set(0, 6.4 * uzaklik, 6.2 * uzaklik);
-    camera.lookAt(0, 0, 0.3);
+    const uzaklik = oran < 1 ? 0.9 + (1 - oran) * 1.6 : oran < 1.4 ? 0.98 : 0.86;
+    // Masaya oturmuş bir çocuğun bakışı: önden ve hafif yukarıdan; karşıda duran öğretmen tam boy görünür.
+    camera.position.set(0, 4.6 * uzaklik, 7.4 * uzaklik);
+    camera.lookAt(0, 0.9, -0.6);
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height]);
   return null;
@@ -128,7 +139,47 @@ function FizikAdimi() {
   return null;
 }
 
+/**
+ * Gerçekçi malzemeler (deri, top, sepet, ahşap) için yumuşak oda yansıması. three.js'in kendi RoomEnvironment'ı:
+ * indirme yok, bir kez hesaplanır.
+ */
+function OrtamIsigi() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const uretici = new THREE.PMREMGenerator(gl);
+    const ortam = uretici.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = ortam;
+    scene.environmentIntensity = 0.35;
+    return () => {
+      scene.environment = null;
+      ortam.dispose();
+      uretici.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
+function MasaAyaklari() {
+  const doku = useMemo(ahsapDokusu, []);
+  return (
+    <group>
+      {[
+        [-3.95, -2.35],
+        [3.95, -2.35],
+        [-3.95, 2.35],
+        [3.95, 2.35],
+      ].map(([lx, lz]) => (
+        <mesh key={`${lx}${lz}`} position={[lx, -0.92, lz]} castShadow receiveShadow>
+          <boxGeometry args={[0.22, 1.36, 0.22]} />
+          <meshStandardMaterial map={doku} color="#d9c2a0" roughness={0.7} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Masa() {
+  const doku = useMemo(ahsapDokusu, []);
   return (
     <RigidBody type="fixed" colliders={false}>
       <CuboidCollider args={[4.2, 0.1, 2.6]} position={[0, -0.1, 0]} />
@@ -139,11 +190,11 @@ function Masa() {
       <CuboidCollider args={[0.05, 0.4, 2.6]} position={[4.25, 0.3, 0]} />
       <mesh receiveShadow position={[0, -0.1, 0]}>
         <boxGeometry args={[8.4, 0.2, 5.2]} />
-        <meshStandardMaterial color="#e9d3b0" roughness={0.85} />
+        <meshStandardMaterial map={doku} roughness={0.55} />
       </mesh>
-      <mesh receiveShadow position={[0, -0.21, 0]}>
-        <boxGeometry args={[8.7, 0.04, 5.5]} />
-        <meshStandardMaterial color="#c9ab80" roughness={0.9} />
+      <mesh receiveShadow castShadow position={[0, -0.24, 0]}>
+        <boxGeometry args={[8.6, 0.1, 5.4]} />
+        <meshStandardMaterial map={doku} color="#b89a74" roughness={0.65} />
       </mesh>
     </RigidBody>
   );

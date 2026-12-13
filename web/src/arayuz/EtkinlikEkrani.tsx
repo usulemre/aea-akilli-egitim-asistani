@@ -7,6 +7,7 @@ import { denemeKaydet } from '../ilerleme/kayit';
 import { elTercihiAl, elTercihiKaydet, type ElTercihi } from './elTercihi';
 import { taramaAcikMi, taramaSaglayici } from './tarama';
 import { useVrAcik, vrDestekleniyor, vrModulu } from '../sahne/vrDurum';
+import { Simge } from './Simge';
 
 // El takibi modeli ve MediaPipe yalnız ✋ açılınca yüklenir.
 const ElKontrol = lazy(() => import('./ElKontrol').then((m) => ({ default: m.ElKontrol })));
@@ -122,8 +123,8 @@ export function EtkinlikEkrani({ etkinlik: ilk, etkinlikler = [], menuyeDon }: P
   return (
     <div className="etkinlik">
       <header className="ust-cubuk">
-        <button className="yuvarlak-dugme" onClick={menuyeDon} aria-label="Etkinliklere dön">
-          🏠
+        <button className="yuvarlak-dugme" onClick={menuyeDon} aria-label="Etkinliklere dön" title="Etkinliklere dön">
+          <Simge ad="ev" />
         </button>
         {/* Yönerge ekranın başlığıdır (h1); değişince ekran okuyucu okur. */}
         <h1 className="yonerge" aria-live="polite">
@@ -136,15 +137,15 @@ export function EtkinlikEkrani({ etkinlik: ilk, etkinlikler = [], menuyeDon }: P
           aria-label={elModu ? 'Kamerayla el kontrolünü kapat' : 'Kamerayla elle oyna'}
           title="Kamerayla elle oyna"
         >
-          ✋
+          <Simge ad="el" />
         </button>
         {vr && (
           <button className="yuvarlak-dugme" onClick={() => void vr.vrGir()} aria-label="VR gözlükle oyna" title="VR gözlükle oyna">
-            🥽
+            <Simge ad="vr" />
           </button>
         )}
         <button className="dinle-dugme" onClick={() => oyun.yonergeyiOku()} aria-label="Yönergeyi tekrar dinle">
-          🔊 <span>Tekrar dinle</span>
+          <Simge ad="ses" /> <span>Tekrar dinle</span>
         </button>
       </header>
 
@@ -168,8 +169,9 @@ export function EtkinlikEkrani({ etkinlik: ilk, etkinlikler = [], menuyeDon }: P
         )}
         {mesaj && !kartAcik && (
           <div key={mesaj.no} className={`baloncuk baloncuk-${mesaj.tur}`} role="status">
-            {mesaj.tur === 'yanlis' ? '🤔 ' : mesaj.tur === 'ipucu' ? '👀 ' : '⭐ '}
-            {mesaj.metin}
+            {mesaj.tur !== 'yanlis' && mesaj.tur !== 'ipucu' && <Simge ad="yildiz" dolu boyut={26} />}
+            {mesaj.tur === 'ipucu' && <Simge ad="bilgi" boyut={26} />}
+            <span>{mesaj.metin}</span>
           </div>
         )}
         <p className="klavye-ipucu" aria-hidden="true">
@@ -194,16 +196,19 @@ export function EtkinlikEkrani({ etkinlik: ilk, etkinlikler = [], menuyeDon }: P
       {kartAcik && (
         <div className="bitis" role="dialog" aria-modal="true" aria-label="Etkinlik tamamlandı">
           <div className="bitis-kart">
-            <div className="bitis-yildiz" aria-hidden="true">
-              ⭐
+            <div className="bitis-yildizlar" aria-hidden="true">
+              <Simge ad="yildiz" dolu boyut={64} />
+              <Simge ad="yildiz" dolu boyut={92} />
+              <Simge ad="yildiz" dolu boyut={64} />
             </div>
+            <p className="bitis-baslik">Aferin!</p>
             <p className="bitis-metin">{etkinlik.geri_bildirim.dogru}</p>
             <div className="bitis-dugmeler">
               <button className="buyuk-dugme" onClick={tekrar} autoFocus>
-                🔁 Tekrar oyna
+                <Simge ad="tekrar" /> Tekrar oyna
               </button>
               <button className="buyuk-dugme ikincil" onClick={menuyeDon}>
-                🏠 Etkinlikler
+                <Simge ad="ev" /> Etkinlikler
               </button>
             </div>
           </div>

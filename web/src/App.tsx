@@ -9,6 +9,9 @@ import { OgrenciGiris } from './arayuz/OgrenciGiris';
 import { EmegiGecenler } from './arayuz/EmegiGecenler';
 import { profilAl, profilUygula, zorlukUygula } from './arayuz/profil';
 import { taramaAcikMi, taramayiBaslat, yerelTaramaAyarla } from './arayuz/tarama';
+import { EtkinlikResmi, SABLON_RENGI, Simge } from './arayuz/Simge';
+
+const PORTRE = `${import.meta.env.BASE_URL}karakter/ogretmen-portre.webp`;
 
 profilUygula(profilAl());
 taramayiBaslat();
@@ -134,8 +137,15 @@ function CocukUygulamasi() {
   if (ekran.tur === 'baslangic') {
     return (
       <div className="baslangic">
-        <h1>AEA</h1>
-        <p className="alt-baslik">{ben?.ad ? `${ben.ad}, hoş geldin!` : 'Akıllı Eğitim Asistanı'}</p>
+        <div className="baslangic-icerik">
+        <p className="marka">
+          <span className="marka-isaret" aria-hidden="true">
+            AEA
+          </span>
+          Akıllı Eğitim Asistanı
+        </p>
+        <h1>{ben?.ad ? `${ben.ad}, hoş geldin!` : 'Oyna, dinle, öğren.'}</h1>
+        <p className="alt-baslik">Öğretmenin seni sınıfta bekliyor. Hazır olunca başla.</p>
         <button
           className="basla-dugme"
           autoFocus
@@ -146,7 +156,7 @@ function CocukUygulamasi() {
             window.setTimeout(() => konus('Merhaba! Bir oyun seç.'), 250);
           }}
         >
-          ▶ Başla
+          <Simge ad="oyna" dolu boyut={40} /> Başla
         </button>
         <nav className="alt-baglantilar">
           {ben ? (
@@ -161,14 +171,19 @@ function CocukUygulamasi() {
                 setEkran({ tur: 'ogrenci-giris' });
               }}
             >
-              🏫 Sınıfımla gir
+              <Simge ad="okul" /> Sınıfımla gir
             </button>
           )}
           {(!ben || profilAl().girdi !== 'tarama') && <TaramaDugmesi />}
           <a className="metin-dugme" href="#/panel">
-            👩‍🏫 Öğretmen
+            <Simge ad="ogretmen" /> Öğretmen
           </a>
         </nav>
+        </div>
+        <figure className="baslangic-ogretmen" aria-hidden="true">
+          <img src={PORTRE} alt="" width={640} height={700} />
+          <figcaption className="konusma-balonu">Merhaba! Birlikte oynayalım mı?</figcaption>
+        </figure>
       </div>
     );
   }
@@ -194,7 +209,13 @@ function CocukUygulamasi() {
   if (ekran.tur === 'menu') {
     return (
       <div className="menu">
-        <h1 className="menu-baslik">Bir oyun seç</h1>
+        <header className="menu-ust">
+          <button className="yuvarlak-dugme" onClick={() => setEkran({ tur: 'baslangic' })} aria-label="Başa dön" title="Başa dön">
+            <Simge ad="geri" />
+          </button>
+          <h1 className="menu-baslik">Bir oyun seç</h1>
+          <span className="menu-bosluk" />
+        </header>
         {hazirlik !== null && (
           <div
             className="hazirlik"
@@ -225,13 +246,14 @@ function CocukUygulamasi() {
             <li key={e.id}>
               <button
                 className="kart"
+                style={{ '--kart-zemin': SABLON_RENGI[e.sablon].zemin, '--kart-vurgu': SABLON_RENGI[e.sablon].vurgu } as React.CSSProperties}
                 onClick={() => setEkran({ tur: 'etkinlik', etkinlik: zorlukUygula(e), tur_no: 0 })}
                 data-kendi-okur
                 onFocus={() => konus(e.baslik)}
                 onMouseEnter={() => konus(e.baslik)}
               >
-                <span className="kart-simge" aria-hidden="true">
-                  {e.simge}
+                <span className="kart-resim">
+                  <EtkinlikResmi sablon={e.sablon} raf={e.kaplar.some((k) => k.tur === 'raf')} />
                 </span>
                 <span className="kart-baslik">{e.baslik}</span>
               </button>
@@ -239,9 +261,6 @@ function CocukUygulamasi() {
           ))}
         </ul>
         <nav className="alt-baglantilar">
-          <button className="metin-dugme" onClick={() => setEkran({ tur: 'baslangic' })}>
-            ← Başa dön
-          </button>
           <button className="metin-dugme" onClick={() => setEkran({ tur: 'emegi-gecenler' })}>
             Emeği geçenler
           </button>
@@ -285,7 +304,7 @@ function TaramaDugmesi() {
         setAcik(!acik);
       }}
     >
-      🔘 Tek tuşla oyna: {acik ? 'açık' : 'kapalı'}
+      <Simge ad="tarama" /> Tek tuşla oyna: {acik ? 'açık' : 'kapalı'}
     </button>
   );
 }
