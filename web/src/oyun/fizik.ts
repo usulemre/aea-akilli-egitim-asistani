@@ -58,8 +58,11 @@ export function donusAl(id: string): { x: number; y: number; z: number; w: numbe
 
 const sinirla = (v: number, s: number) => Math.min(s, Math.max(-s, v));
 
-/** Nesneyi kaldırır: kinematik olur, tutma yüksekliğine süzülür. */
-export function kaldir(id: string) {
+/**
+ * Nesneyi kaldırır: kinematik olur, tutma yüksekliğine süzülür. duzelt: düz duruşa getir (fare/dokunma/klavye);
+ * VR'da elle tutarken nesne tutulduğu duruşla kalır.
+ */
+export function kaldir(id: string, duzelt = true) {
   const g = govdeler.get(id);
   if (!g) return;
   const p = g.rb.translation();
@@ -67,7 +70,7 @@ export function kaldir(id: string) {
   g.rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
   g.rb.setBodyType(KINEMATIK, true);
   // Düz duruşa getir: devrilmiş levha deliğe takılmasın, küp yığına düz otursun.
-  g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+  if (duzelt) g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
   g.hedef = { x: p.x, y: TUTMA_Y, z: p.z };
   g.varincaBirak = false;
   g.sonraki = null;
@@ -80,6 +83,8 @@ export function yigaKoy(id: string, x: number, z: number, y: number) {
   if (!g) return;
   g.hedef = { x, y: Math.max(TUTMA_Y, y + 0.6), z };
   g.sonraki = { x, y, z };
+  g.elde = null;
+  g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
   g.varincaBirak = false;
 }
 
@@ -95,15 +100,18 @@ export function tasi(id: string, x: number, z: number, y?: number) {
 }
 
 /**
- * VR'da elle tutarken: nesne elin içinde, elin konumu ve dönüşüyle (6 serbestlik). Masanın biraz dışına
- * taşınabilir ama masanın içine giremez.
+ * VR'da elle tutarken: nesne elin içinde, elin konumu ve dönüşüyle (6 serbestlik). Masa sınırı yok: çocuk nesneyi
+ * yüzüne getirip evirip çevirebilir. Yalnız masanın içine giremez ve sınıfın dışına çıkamaz.
  */
 export function eldeTasi(id: string, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }) {
   const g = govdeler.get(id);
   if (!g || !g.hedef) return;
-  g.hedef = { x: sinirla(p.x, MASA_X + 0.8), y: Math.min(4.5, Math.max(0.3, p.y)), z: sinirla(p.z, MASA_Z + 0.8) };
+  g.hedef = { x: sinirla(p.x, ODA), y: Math.min(ODA, Math.max(0.3, p.y)), z: sinirla(p.z, ODA) };
   g.elde = { x: q.x, y: q.y, z: q.z, w: q.w };
 }
+
+/** Elde taşımada sınır (birim): sınıfın içi. */
+const ODA = 12;
 
 /** Elden çıkarken hız sınırı (birim/sn): çocuk nesneyi fırlatabilir ama sınıfın öbür ucuna uçuramaz. */
 const ATIS_EN = 9;

@@ -163,11 +163,12 @@ export class Oyun {
     }
   }
 
-  /** Tut: nesneyi kaldır. */
-  tut(id: string) {
+  /** Tut: nesneyi kaldır. elde: VR'da elle tutuluyor (duruşu korunur; zaten tutuluyorsa öbür ele geçer). */
+  tut(id: string, elde = false) {
     if (this.durum.bitti || this.etkinlik.sablon === 'bul' || id in this.durum.yerlesen) return;
+    if (elde && this.durum.tutulan === id) return;
     if (this.durum.tutulan && this.durum.tutulan !== id) fizik.birak(this.durum.tutulan, null);
-    fizik.kaldir(id);
+    fizik.kaldir(id, !elde);
     efekt('al', fizik.konumAl(id));
     const ilkKap = this.etkinlik.hedef.kap ?? fizik.kapIdleri()[0] ?? null;
     this.guncelle({ tutulan: id, odak: id, kapOdak: ilkKap, ipucuNesne: null });

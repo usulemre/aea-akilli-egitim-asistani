@@ -15,7 +15,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { ahsapDokusu } from './ahsap';
 import { Efektler } from './Efektler';
 import { Konfeti } from './Konfeti';
-import { eldeki, titret } from './vrEller';
+import { eldeki, titret, vrEller } from './vrEller';
 import { VrDuyular, ElCarpistiricilari } from './VrDuyular';
 import { Sinif } from './Sinif';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
@@ -24,6 +24,18 @@ import { Rehber, useRehberAcik } from './Rehber';
 const MIKNATIS_YARICAP = 1.5;
 /** VR: el nesneye bu kadar (metre) yakınken tutarsa nesne doğrudan elin peşinden gider; uzaksa ışını izler. */
 const YAKIN_TUTMA_M = 0.3;
+/** Avuçla kavrama: parmak ucu yüzeye bu kadar yakınsa (m) değiyor sayılır; avuç merkezi bu kadar. */
+const KAVRA_PAY = 0.025;
+const AVUC_PAY = 0.06;
+/** El bu kadar açılınca (m) bırakılır (kavramadan geniş: titremede düşmesin). */
+const ACIK_PAY = 0.04;
+
+/** Başparmak, işaret, orta, yüzük uçlarından kaçı merkeze sinir'den yakın. */
+function yakinUclar(e: { basparmak: THREE.Vector3; isaret: THREE.Vector3; orta: THREE.Vector3; yuzuk: THREE.Vector3 }, p: THREE.Vector3Like, sinir: number) {
+  let n = 0;
+  for (const u of [e.basparmak, e.isaret, e.orta, e.yuzuk]) if (u.distanceTo(p) < sinir) n++;
+  return n;
+}
 
 /** Elin (bilek eklemi) ya da kumandanın (tutma uzayı) sahnedeki dönüşü. */
 function elDonusu(k: XRInputSource, kare: XRFrame, uzay: XRReferenceSpace, koken: THREE.Object3D | null) {
@@ -319,20 +331,24 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
       oyun.sec(nesne.id);
       return;
     }
-    oyun.tut(nesne.id);
     if (xrIsaretcisi(e)) {
-      xrTutBasla(e);
+      oyun.tut(nesne.id, true);
+      xrTutBasla((e as unknown as { pointerState: { inputSource: XRInputSource } }).pointerState.inputSource);
       return;
     }
+    oyun.tut(nesne.id);
     (e.target as unknown as Element).setPointerCapture(e.pointerId);
     surukleniyor.current = true;
   };
 
   // VR: tutulan nesne yükselince elin değme alanından çıkar ve işaretçi olayları kesilir. Bu yüzden tutulduğu
   // sürece el (çimdik noktası / kumanda) ya da ışın her karede WebXR'dan okunur; çimdik/tetik bırakılınca bırakılır.
+  // Avuçla kavrama (dogal): el takibinde parmaklar nesneyi sarınca tutulur, el açılınca bırakılır (aşağıdaki kare
+  // döngüsü). Nesne öbür elle tutulursa o ele geçer.
   const xrTut = useRef<{
     kaynak: XRInputSource;
     isin: boolean | null;
+    dogal: boolean;
     birak: () => void;
     /** Elde: nesnenin el çerçevesindeki yeri ve dönüşü (tutma anında sabitlenir). */
     ofset: THREE.Vector3 | null;
@@ -340,24 +356,32 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
     /** Son karelerin el konumları (bırakma hızı için). */
     iz: { t: number; p: THREE.Vector3 }[];
   } | null>(null);
-  const xrTutBasla = (e: ThreeEvent<PointerEvent>) => {
-    const kaynak = (e as unknown as { pointerState: { inputSource: XRInputSource } }).pointerState.inputSource;
+  /** Elden bırak: kap yakınsa kaba, değilse elin hızıyla. */
+  const elden = (kaynak: XRInputSource) => {
+    const t = xrTut.current;
+    if (!t || t.kaynak !== kaynak) return;
+    const hiz = t.isin === false ? birakmaHizi(t.iz) : undefined;
+    xrBitir();
+    titret(kaynak, 0.2, 25);
+    const yaricap = oyun.etkinlik.zorluk.miknatis ? MIKNATIS_YARICAP : NORMAL_YARICAP;
+    oyun.birak(fizik.enYakinKap(nesne.id, yaricap), hiz);
+  };
+  const xrTutBasla = (kaynak: XRInputSource, dogal = false) => {
+    if (xrTut.current?.kaynak === kaynak) return;
+    // Öbür el tutuyorsa nesne bu ele geçer (eski elin bırakması artık nesneyi düşürmez).
+    xrBitir();
     const oturum = xrOturumu.current;
-    const bitti = (o: XRInputSourceEvent) => {
-      if (o.inputSource !== kaynak) return;
-      const hiz = xrTut.current?.isin === false ? birakmaHizi(xrTut.current.iz) : undefined;
-      xrBitir();
-      titret(kaynak, 0.2, 25);
-      const yaricap = oyun.etkinlik.zorluk.miknatis ? MIKNATIS_YARICAP : NORMAL_YARICAP;
-      oyun.birak(fizik.enYakinKap(nesne.id, yaricap), hiz);
-    };
+    const bitti = (o: XRInputSourceEvent) => elden(o.inputSource);
     titret(kaynak, 0.35, 35);
-    oturum?.addEventListener('selectend', bitti);
-    oturum?.addEventListener('squeezeend', bitti);
+    if (!dogal) {
+      oturum?.addEventListener('selectend', bitti);
+      oturum?.addEventListener('squeezeend', bitti);
+    }
     xrTut.current = {
       kaynak,
-      // İlk karede karar verilir: el/kumanda nesneye yakınsa doğrudan onu izler, uzaksa ışını.
-      isin: null,
+      dogal,
+      // İlk karede karar verilir: el/kumanda nesneye yakınsa doğrudan onu izler, uzaksa ışını. Avuçla kavrama elde.
+      isin: dogal ? false : null,
       ofset: null,
       ofsetQ: null,
       iz: [],
@@ -381,6 +405,7 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
   const isin = useMemo(() => new THREE.Ray(), []);
   useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
     xrOturumu.current = gl.xr.getSession();
+    if (xrOturumu.current && sablon !== 'bul' && !yerlesti) dogalKavrama();
     const t = xrTut.current;
     const uzay = gl.xr.getReferenceSpace();
     if (!t || !kare || !uzay) return;
@@ -405,8 +430,15 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
       return;
     }
     // Elde: nesne elin içinde; elle birlikte döner (6 serbestlik), bırakınca elin hızıyla çıkar.
-    if (!xrElNoktasi(t.kaynak, kare, uzay, nokta)) return;
-    if (koken) nokta.applyMatrix4(koken.matrixWorld);
+    // Avuçla kavramada dayanak avuçtur (parmaklar oynasa da nesne kıpırdamaz), çimdikte iki parmak ucunun ortası.
+    const elN = vrEller[t.kaynak.handedness === 'left' ? 'left' : 'right'];
+    if (t.dogal) {
+      if (!elN.var) return;
+      nokta.copy(elN.avuc);
+    } else {
+      if (!xrElNoktasi(t.kaynak, kare, uzay, nokta)) return;
+      if (koken) nokta.applyMatrix4(koken.matrixWorld);
+    }
     const elQ = elDonusu(t.kaynak, kare, uzay, koken);
     if (!elQ) return;
     if (!t.ofset || !t.ofsetQ) {
@@ -416,16 +448,43 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
       const ters = elQ.clone().invert();
       // Nesne tutma noktasından en çok yarıçapı kadar uzakta durur (parmakların arasında, havada asılı değil).
       const r = nesneYuksekligi(nesne.tur);
-      t.ofset = new THREE.Vector3(p.x, p.y, p.z).sub(nokta).clampLength(0, r * 0.6).applyQuaternion(ters);
+      const ofset = new THREE.Vector3(p.x, p.y, p.z).sub(nokta);
+      t.ofset = (t.dogal ? ofset : ofset.clampLength(0, r * 0.6)).applyQuaternion(ters);
       t.ofsetQ = ters.multiply(new THREE.Quaternion(q.x, q.y, q.z, q.w));
       eldeki[t.kaynak.handedness === 'left' ? 'left' : 'right'] = { id: nesne.id, yaricap: r };
     }
     const hedef = t.ofset.clone().applyQuaternion(elQ).add(nokta);
+    // Avuçla kavrama: el açıldıysa (en çok bir parmak ucu nesnenin elde olması gereken yerine yakın) bırak.
+    // Fizikteki konum değil hedef kullanılır: hızlı el hareketinde nesnenin bir kare gerisinde kalması düşürmesin.
+    if (t.dogal && yakinUclar(elN, hedef, nesneYuksekligi(nesne.tur) + ACIK_PAY * VR_OLCEK) <= 1) return elden(t.kaynak);
     fizik.eldeTasi(nesne.id, hedef, elQ.clone().multiply(t.ofsetQ));
     const simdi = performance.now();
     t.iz.push({ t: simdi, p: hedef });
     while (t.iz.length > 2 && simdi - t.iz[0].t > 110) t.iz.shift();
   });
+
+  /** El takibinde avuçla kavrama: başparmak ve en az iki parmak ucu nesnenin yüzeyine değince tutulur. */
+  const dogalKavrama = () => {
+    const d = oyun.al();
+    if (d.bitti || (d.tutulan && d.tutulan !== nesne.id)) return;
+    const p = fizik.konumAl(nesne.id);
+    if (!p) return;
+    const r = nesneYuksekligi(nesne.tur);
+    for (const taraf of ['left', 'right'] as const) {
+      const e = vrEller[taraf];
+      if (!e.var || e.kumanda || !e.kaynak || xrTut.current?.kaynak === e.kaynak) continue;
+      if (eldeki[taraf] && eldeki[taraf]!.id !== nesne.id) continue;
+      const sinir = r + KAVRA_PAY * VR_OLCEK;
+      const basparmak = e.basparmak.distanceTo(p as THREE.Vector3Like) < sinir;
+      const avuc = e.avuc.distanceTo(p as THREE.Vector3Like) < r + AVUC_PAY * VR_OLCEK;
+      if (basparmak && avuc && yakinUclar(e, p, sinir) >= 3) {
+        oyun.girdiBildir('vr_el');
+        oyun.tut(nesne.id, true);
+        if (oyun.al().tutulan === nesne.id) xrTutBasla(e.kaynak, true);
+        return;
+      }
+    }
+  };
 
   const hareket = (e: ThreeEvent<PointerEvent>) => {
     if (!surukleniyor.current) return;

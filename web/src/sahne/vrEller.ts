@@ -14,6 +14,9 @@ export interface ElNoktalari {
   avuc: THREE.Vector3;
   isaret: THREE.Vector3;
   basparmak: THREE.Vector3;
+  /** Orta ve yüzük parmağı uçları (avuçla kavrama için). */
+  orta: THREE.Vector3;
+  yuzuk: THREE.Vector3;
 }
 
 const yeni = (): ElNoktalari => ({
@@ -24,6 +27,8 @@ const yeni = (): ElNoktalari => ({
   avuc: new THREE.Vector3(),
   isaret: new THREE.Vector3(),
   basparmak: new THREE.Vector3(),
+  orta: new THREE.Vector3(),
+  yuzuk: new THREE.Vector3(),
 });
 
 export const vrEller: Record<'left' | 'right', ElNoktalari> = { left: yeni(), right: yeni() };
@@ -68,7 +73,9 @@ export function VrElIzleyici() {
           okuEklem(kare, uzay, kaynak.hand, 'wrist', koken, e.bilek) &&
           okuEklem(kare, uzay, kaynak.hand, 'middle-finger-metacarpal', koken, e.avuc) &&
           okuEklem(kare, uzay, kaynak.hand, 'index-finger-tip', koken, e.isaret) &&
-          okuEklem(kare, uzay, kaynak.hand, 'thumb-tip', koken, e.basparmak);
+          okuEklem(kare, uzay, kaynak.hand, 'thumb-tip', koken, e.basparmak) &&
+          okuEklem(kare, uzay, kaynak.hand, 'middle-finger-tip', koken, e.orta) &&
+          okuEklem(kare, uzay, kaynak.hand, 'ring-finger-tip', koken, e.yuzuk);
       } else if (kaynak.gripSpace) {
         const poz = kare.getPose(kaynak.gripSpace, uzay);
         if (!poz) continue;
@@ -85,6 +92,8 @@ export function VrElIzleyici() {
         e.avuc.applyMatrix4(koken);
         e.isaret.copy(e.avuc);
         e.basparmak.copy(e.avuc);
+        e.orta.copy(e.avuc);
+        e.yuzuk.copy(e.avuc);
         e.var = true;
       }
     }
