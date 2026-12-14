@@ -111,12 +111,7 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         <a href="https://commons.wikimedia.org/wiki/File:Birds_singing_in_garden.ogg" target="_blank" rel="noreferrer noopener">
           "Birds singing in garden"
         </a>{' '}
-        kaydıdır (Wikimedia Commons, kamu malı). VR'daki el modeli Immersive Web'in{' '}
-        <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noreferrer noopener">
-          WebXR Input Profiles
-        </a>{' '}
-        projesinden "generic-hand" modelidir (Copyright 2019 Amazon, MIT lisansı); ten rengine boyandı. Çocuğun VR'da
-        aşağı bakınca gördüğü kendi bedeni Quaternius'un{' '}
+        kaydıdır (Wikimedia Commons, kamu malı). Çocuğun VR'da aşağı bakınca gördüğü kendi bedeni Quaternius'un{' '}
         <a href="https://quaternius.com" target="_blank" rel="noreferrer noopener">
           "Universal Base Characters"
         </a>{' '}

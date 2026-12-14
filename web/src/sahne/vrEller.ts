@@ -39,7 +39,7 @@ function okuEklem(kare: XRFrame, uzay: XRReferenceSpace, el: XRHand, ad: XRHandJ
 
 /**
  * Kumandayı tutan elin bileği, kumandanın ışın çerçevesinde (ışın ileri, -Z): tutma noktasının 7 cm gerisinde
- * (parmak yönünün tersine) ve 3 cm dış yanında; sap avucun içinde kalır. Gerçek el modeli (GercekEl) ve beden
+ * (parmak yönünün tersine) ve 3 cm dış yanında; sap avucun içinde kalır. Avatarın eli (avatarEli.ts) ve beden
  * (kolun bileğe uzanması) aynı noktayı kullanır.
  */
 export const KUMANDA_ELI = { arka: new THREE.Vector3(0, 0.29, 0.96).normalize(), geri: 0.07, dis: 0.03 };

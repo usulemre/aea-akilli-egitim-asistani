@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MASA_YUKSEKLIGI, VR_OLCEK } from './vrDurum';
+import { avatarEline, eklemleriOku, elBaglamasi, JOINTS, parmaklariAyarla, type Tuslar } from './avatarEli';
 import { vrEller } from './vrEller';
 
 /**
@@ -11,8 +12,9 @@ import { vrEller } from './vrEller';
  * Model: Quaternius "Universal Base Characters" (CC0) erkek tabanı; kıyafet köşe rengiyle boyandı (sweatshirt, kot,
  * spor ayakkabı), dokular kaldırıldı (120 KB). Gözlük bacakları görmez: Meta'nın avatarlarındaki gibi tahmin edilir.
  * - Gövde başın altında (baş gizli; içinden görünmesin diye beden biraz geride).
- * - Kollar iki kemikli IK ile takip edilen bileklere uzanır; erişim yetmezse ön kol uzar (kopukluk olmasın).
- *   Modelin elleri gizli: yerine gerçek el modeli (parmak takipli) çizilir.
+ * - Kollar iki kemikli IK ile takip edilen bileklere uzanır; erişim yetmezse üst kol (sweatshirt kolu) uzar.
+ * - Eller avatarın kendi elleri: çocuğun gerçek parmakları (ya da kumanda tuşları) avatarın parmak kemiklerine
+ *   aktarılır, tutulan nesneye sarılır (avatarEli.ts).
  * - Ayaklar yere basar; beden 15 cm'den fazla kayınca ya da dönünce adım atılır. Baş alçaksa (oturuyor) dizler bükülür,
  *   ayaklar öne (masanın altına) gider.
  */
@@ -78,6 +80,9 @@ export function Beden() {
         (mesh.material as THREE.MeshStandardMaterial).vertexColors = true;
       }
     });
+    kok.updateMatrixWorld(true);
+    const baglama = { l: elBaglamasi(k, 'l', OLCEK), r: elBaglamasi(k, 'r', OLCEK) };
+    const dirsekYeri = { l: k.lowerarm_l.position.clone(), r: k.lowerarm_r.position.clone() };
     const temel = new Map<THREE.Bone, THREE.Quaternion>();
     for (const b of Object.values(k)) temel.set(b, b.quaternion.clone());
     const uz = (cocuk: string) => k[cocuk].position.length(); // çocuk kemiğin yerel uzaklığı = ebeveynin uzunluğu
@@ -85,6 +90,8 @@ export function Beden() {
       kok,
       k,
       temel,
+      baglama,
+      dirsekYeri,
       kol: { l1: uz('lowerarm_l'), l2: uz('hand_l') },
       bacak: { l1: uz('calf_l'), l2: uz('foot_l') },
     };
@@ -96,11 +103,13 @@ export function Beden() {
       yaw: null as number | null,
       ayak: { l: null, r: null } as Record<Taraf, Ayak | null>,
       sira: 'l' as Taraf,
+      eklem: { l: JOINTS.map(() => new THREE.Matrix4()), r: JOINTS.map(() => new THREE.Matrix4()) },
+      tuslar: { l: { kavrama: 0, tetik: 0, basparmak: 0 }, r: { kavrama: 0, tetik: 0, basparmak: 0 } } as Record<Taraf, Tuslar>,
     }),
     [],
   );
 
-  useFrame((_, dt) => {
+  useFrame(({ gl }, dt, kare?: XRFrame) => {
     const g = grup.current;
     if (!g) return;
     const s = OLCEK * VR_OLCEK; // model metresi → sahne birimi
@@ -189,11 +198,24 @@ export function Beden() {
       const { orta, uzaklik } = ikiKemik(omuz, hedef, l1, l2, kutup);
       yonelt(ust, orta);
       const alt = k[`lowerarm_${t}`];
-      yonelt(alt, hedef);
-      // Erişim yetmezse ön kol uzar (bilekte kopukluk olmasın); el gizli, yerine gerçek el çizilir.
+      // Erişim yetmezse üst kol uzar: dirsek kol ekseninde kayar, esneyen yer sweatshirt kolu olur (bilek ve el
+      // biçimi bozulmaz).
+      alt.position.copy(m.dirsekYeri[t]);
       const fazla = uzaklik - (l1 + l2);
-      if (fazla > 0) alt.scale.y = (l2 + fazla) / l2;
-      k[`hand_${t}`].scale.setScalar(0.001);
+      if (fazla > 0) alt.position.y += fazla / s;
+      alt.updateWorldMatrix(false, false);
+      yonelt(alt, hedef);
+      // Parmaklar: gerçek eklemlerden ya da kumanda tuşlarından.
+      const uzay = gl.xr.getReferenceSpace();
+      const koken = camera.parent?.matrixWorld;
+      if (el.var && el.kaynak && kare && uzay && koken) {
+        const ms = durum.eklem[t];
+        const kumanda = !el.kaynak.hand;
+        if (eklemleriOku(el.kaynak, kare, uzay, koken, m.baglama[t], durum.tuslar[t], dt, ms)) {
+          parmaklariAyarla(ms, t === 'l' ? 'left' : 'right', kumanda ? durum.tuslar[t] : null);
+          avatarEline(k, t, ms, m.baglama[t]);
+        }
+      }
     }
   });
 

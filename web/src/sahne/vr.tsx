@@ -19,7 +19,6 @@ import { useFrame } from '@react-three/fiber';
 import { Matrix4, Vector3, type Group, type Object3D } from 'three';
 import { createXRStore, DefaultXRController, DefaultXRHand, useXR, XR, XROrigin } from '@react-three/xr';
 import { Beden } from './Beden';
-import { KumandaEli, TakipEli } from './GercekEl';
 import { VrElIzleyici } from './vrEller';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, vrAyarla, xrElNoktasi } from './vrDurum';
 
@@ -51,32 +50,15 @@ const hazirlik: Promise<void> = import.meta.env.DEV
   : Promise.resolve();
 
 /**
- * El: gerçek el modeli (Immersive Web "generic-hand", MIT; ten rengine boyandı), kendi sunucumuzdan
- * (`public/xr-kumanda/generic-hand`): kütüphane varsayılanı dış CDN'dir, yayındaki CSP ve gizlilik ilkemiz izin vermez.
- * Parmaklar gözlüğün el takibine göre bükülür; tutulan nesnenin çevresine sarılır (GercekEl.tsx).
- * Tutma, dokunma ve ışın işaretçileri kütüphanenin.
+ * El ve kumanda: ayrı bir el modeli çizilmez; çocuğun gerçek parmakları (ya da kumanda tuşları) bedenin kendi
+ * ellerine aktarılır (Beden.tsx, avatarEli.ts). Burada yalnız tutma, dokunma ve ışın işaretçileri (kütüphanenin) var.
  */
 function El() {
-  return (
-    <>
-      <DefaultXRHand model={false} teleportPointer={false} />
-      <Suspense fallback={null}>
-        <TakipEli />
-      </Suspense>
-    </>
-  );
+  return <DefaultXRHand model={false} teleportPointer={false} />;
 }
 
-/** Kumandada da kumanda yerine el görünür: kavrama ve tetikle parmaklar kapanır. */
 function Kumanda() {
-  return (
-    <>
-      <DefaultXRController model={false} teleportPointer={false} />
-      <Suspense fallback={null}>
-        <KumandaEli />
-      </Suspense>
-    </>
-  );
+  return <DefaultXRController model={false} teleportPointer={false} />;
 }
 
 const store = createXRStore({
