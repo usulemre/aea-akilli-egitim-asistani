@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { NesneTuru } from '../etkinlik/sema';
 
 /**
  * VR'da iki elin (ya da kumandanın) sahnedeki konumu, her karede bir kez okunur. Elle itme (fizik), öğretmenin
@@ -120,4 +121,14 @@ export function titret(kaynak: XRInputSource | null | undefined, guc: number, su
 if (import.meta.env.DEV) (globalThis as unknown as { __vrEller: unknown }).__vrEller = vrEller;
 
 /** Elde tutulan nesne (parmaklar ona sarılır): nesne kimliği ve sahne birimiyle yarıçapı. */
-export const eldeki: Record<'left' | 'right', { id: string; yaricap: number } | null> = { left: null, right: null };
+export const eldeki: Record<'left' | 'right', { id: string; tur: NesneTuru } | null> = { left: null, right: null };
+
+/**
+ * Avatar elinin avucu (Beden her karede yazar): tutulan nesne buraya oturur. zaman: son yazıldığı an (eskiyse yok
+ * sayılır: beden yüklenmediyse eski yönteme dönülür).
+ */
+export const avuclar: Record<'left' | 'right', { zaman: number; nokta: THREE.Vector3; normal: THREE.Vector3; q: THREE.Quaternion }> = {
+  left: { zaman: 0, nokta: new THREE.Vector3(), normal: new THREE.Vector3(), q: new THREE.Quaternion() },
+  right: { zaman: 0, nokta: new THREE.Vector3(), normal: new THREE.Vector3(), q: new THREE.Quaternion() },
+};
+export const avucGuncel = (taraf: 'left' | 'right') => performance.now() - avuclar[taraf].zaman < 100;

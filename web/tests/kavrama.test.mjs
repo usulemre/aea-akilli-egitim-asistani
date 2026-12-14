@@ -1,8 +1,8 @@
-// VR'da parmakların tutulan nesneye sarılması: sentetik düz parmak ve küre nesneyle.
+// Kumandada tuşlarla parmak bükme: sentetik düz parmakla.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { buk, temasBukumu, ACIK_EN } from '../.test/sahne/kavrama.js';
+import { buk } from '../.test/sahne/kavrama.js';
 
 /** Düz parmak: kök (0,0,0) → uç (0,0,-0,09); eklemler WebXR gibi -Z boyunca, döndürmesiz. */
 function parmak() {
@@ -19,29 +19,4 @@ test('bükmek ucu avuca (-Y) götürür, kökü yerinde bırakır', () => {
   // Kemik boyları korunur.
   const a = new THREE.Vector3().setFromMatrixPosition(ms[1]);
   assert.ok(Math.abs(a.length() - 0.04) < 1e-6);
-});
-
-test('dıştaki nesne: parmak yüzeye değene kadar kapanır', () => {
-  const { ms, p } = parmak();
-  const merkez = new THREE.Vector3(0, -0.05, -0.05);
-  const r = 0.03;
-  const c = temasBukumu(ms, p, merkez, r);
-  assert.ok(c !== null && c > 0);
-  buk(ms, p.zincir, p.pay, c);
-  assert.ok(Math.abs(uc(ms).distanceTo(merkez) - r) < 0.004, `uzaklık ${uc(ms).distanceTo(merkez)}`);
-});
-
-test('parmak nesnenin içindeyse yüzeye kadar açılır', () => {
-  const { ms, p } = parmak();
-  const merkez = new THREE.Vector3(0, -0.015, -0.085);
-  const r = 0.03;
-  const c = temasBukumu(ms, p, merkez, r);
-  assert.ok(c !== null && c < 0 && c >= ACIK_EN);
-  buk(ms, p.zincir, p.pay, c);
-  assert.ok(uc(ms).distanceTo(merkez) >= r - 1e-3);
-});
-
-test('erişilemeyen nesne: bükülme yok', () => {
-  const { ms, p } = parmak();
-  assert.equal(temasBukumu(ms, p, new THREE.Vector3(0.5, 0, 0), 0.03), null);
 });

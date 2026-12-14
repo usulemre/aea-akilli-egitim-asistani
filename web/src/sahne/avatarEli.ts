@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import * as fizik from '../oyun/fizik';
-import { buk, temasBukumu, type Parmak } from './kavrama';
-import { eldeki, KUMANDA_ELI, kumandaBilekOfseti } from './vrEller';
+import { buk, type Parmak } from './kavrama';
+import { parmagiKapat, type Nesne3 } from './tutus';
+import { KUMANDA_ELI, kumandaBilekOfseti } from './vrEller';
 
 /**
  * Çocuğun gerçek parmakları avatarın kendi elinde (ayrı el modeli yok: kol, bilek ve el tek parça).
  * 1. Eklemler: el takibinde gözlüğün 25 eklemi; kumandada avatarın kendi el düzeninden kurulan eklemler, kavrama/tetik/
  *    başparmakla bükülür.
- * 2. Tutulan nesne varsa her parmak onun yüzeyine kadar kapanır, hafif gömülür (sıkma). Bkz. kavrama.ts.
- * 3. Aktarma: avatarın el kemiği bilekten parmak köklerine bakan yöne ve elin enine çevrilir; her parmak kemiği bir
+ * 2. Aktarma: avatarın el kemiği bilekten parmak köklerine bakan yöne ve elin enine çevrilir; her parmak kemiği bir
  *    sonraki ekleme bakar. Uzunluklar avatarın kalır (çocuğun eli ile avatar eli birkaç mm farklı olabilir).
+ * 3. Nesne tutulurken parmaklar avatarın elinde, nesnenin gerçek biçimine boğum boğum sarılır (tutus.ts); nesne
+ *    avuca oturur (avucCercevesi).
  * Eklemler sahne (dünya) biriminde tutulur.
  */
 export const JOINTS = [
@@ -60,8 +61,6 @@ const PARMAKLAR: Parmak[] = [
   { zincir: [21, 22, 23, 24], pay: [1, 1.1, 0.8], tus: 'kavrama' },
   { zincir: [2, 3, 4], pay: [0.7, 0.9], tus: 'basparmak' },
 ];
-/** Tutarken parmak yüzeye bu oranda gömülür (sıkma). */
-const SIKMA = 0.93;
 
 export type Taraf = 'l' | 'r';
 export type Tuslar = Record<Parmak['tus'], number>;
@@ -176,22 +175,10 @@ export function eklemleriOku(
   return true;
 }
 
-const _merkez = new THREE.Vector3();
-
-/** Tutulan nesneye sar ya da (kumandada) tuşlara göre bük. */
-export function parmaklariAyarla(ms: THREE.Matrix4[], taraf: 'left' | 'right', tuslar: Tuslar | null) {
-  const tut = eldeki[taraf];
-  let merkez: THREE.Vector3 | null = null;
-  if (tut) {
-    const p = fizik.konumAl(tut.id);
-    if (p) merkez = _merkez.set(p.x, p.y, p.z);
-  }
+/** Kumandada tuşlara göre parmakları bük (eklem uzayında, aktarmadan önce). */
+export function tuslariUygula(ms: THREE.Matrix4[], tuslar: Tuslar) {
   for (const p of PARMAKLAR) {
-    let c = tuslar ? tuslar[p.tus] * (p.tus === 'basparmak' ? 0.6 : 1.3) : 0;
-    if (merkez && tut) {
-      const tc = temasBukumu(ms, p, merkez, tut.yaricap * SIKMA);
-      if (tc !== null) c = tc;
-    }
+    const c = tuslar[p.tus] * (p.tus === 'basparmak' ? 0.6 : 1.3);
     if (c !== 0) buk(ms, p.zincir, p.pay, c);
   }
 }
@@ -223,5 +210,73 @@ export function avatarEline(k: Record<string, THREE.Bone>, t: Taraf, ms: THREE.M
   el.updateWorldMatrix(false, false);
   for (const [ad, e] of Object.entries(PARMAK_EKLEM)) {
     for (let i = 0; i < 3; i++) yoneBak(k[`${ad}_0${i + 1}_${t}`], _p[e[i + 1]].clone().sub(_p[e[i]]));
+  }
+}
+
+/** Avuç: yüzeyindeki nokta, avuçtan dışarı normal ve çerçeve (y = normal, z = bilekten parmaklara). */
+export interface AvucCercevesi {
+  nokta: THREE.Vector3;
+  normal: THREE.Vector3;
+  q: THREE.Quaternion;
+}
+/** Avucun kemik çizgisinden yüzeyine kalınlık (model metresi). */
+const AVUC_KALINLIK = 0.02;
+
+const _dp = (k: Record<string, THREE.Bone>, ad: string, v: THREE.Vector3) => v.setFromMatrixPosition(k[ad].matrixWorld);
+
+/** Avatar elinin avucu (dünya). s: model metresinden sahne birimine. */
+export function avucCercevesi(k: Record<string, THREE.Bone>, t: Taraf, s: number, out: AvucCercevesi) {
+  const el = _dp(k, `hand_${t}`, new THREE.Vector3());
+  const d = _dp(k, `middle_01_${t}`, new THREE.Vector3()).sub(el);
+  const en = _dp(k, `index_01_${t}`, new THREE.Vector3()).sub(_dp(k, `pinky_01_${t}`, new THREE.Vector3()));
+  // Elin sırtı (sol elde en × d, sağda d × en); avuç tersi.
+  const sirt = t === 'l' ? new THREE.Vector3().crossVectors(en, d) : new THREE.Vector3().crossVectors(d, en);
+  out.normal.copy(sirt).normalize().negate();
+  out.nokta.copy(el).addScaledVector(d, 0.6).addScaledVector(out.normal, AVUC_KALINLIK * s);
+  const z = d.clone().addScaledVector(out.normal, -d.dot(out.normal)).normalize();
+  const x = new THREE.Vector3().crossVectors(out.normal, z);
+  out.q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, out.normal, z));
+  return out;
+}
+
+/** Boğum başına en büyük bükülme (rad): parmaklarda MCP, PIP, DIP; başparmakta CMC, MCP, IP. */
+const SINIR_PARMAK = [1.55, 1.75, 1.2];
+const SINIR_BASPARMAK = [0.8, 0.9, 1.1];
+/** Parmak yarıçapı (model metresi). */
+const PARMAK_KALINLIK = 0.009;
+
+/**
+ * Tutulan nesneye sar: parmaklar düz duruştan (bağlama) başlayıp boğum boğum nesneye değene kadar kapanır.
+ * temel: kemiklerin bağlama dönüşleri. Avucun normali bükülme yönünü verir; başparmak nesneye doğru kapanır.
+ */
+export function parmaklariSar(
+  k: Record<string, THREE.Bone>,
+  t: Taraf,
+  temel: Map<THREE.Bone, THREE.Quaternion>,
+  n: Nesne3,
+  avuc: AvucCercevesi,
+  s: number,
+) {
+  for (const ad of Object.keys(PARMAK_EKLEM)) {
+    const kemik = [1, 2, 3].map((i) => k[`${ad}_0${i}_${t}`]);
+    for (const b of kemik) b.quaternion.copy(temel.get(b)!);
+    kemik[0].updateWorldMatrix(false, true);
+    const noktalar = [...kemik, k[`${ad}_04_leaf_${t}`]].map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld));
+    const basparmak = ad === 'thumb';
+    const eksen = basparmak
+      ? null
+      : new THREE.Vector3().crossVectors(noktalar[1].clone().sub(noktalar[0]), avuc.normal).normalize();
+    const c = parmagiKapat(noktalar, eksen, basparmak ? SINIR_BASPARMAK : SINIR_PARMAK, n, PARMAK_KALINLIK * s);
+    // Dünyada: kemik j'nin yeni dönüşü = (q_j · … · q_0) · eski dönüşü. Yerele ebeveynin yeni dönüşüyle çevrilir.
+    const birikim = new THREE.Quaternion();
+    let ebeveyn = kemik[0].parent!.getWorldQuaternion(new THREE.Quaternion());
+    const eski = kemik.map((b) => b.getWorldQuaternion(new THREE.Quaternion()));
+    for (let j = 0; j < 3; j++) {
+      birikim.premultiply(c.donusler[j]);
+      const yeni = birikim.clone().multiply(eski[j]);
+      kemik[j].quaternion.copy(ebeveyn.clone().invert().multiply(yeni));
+      ebeveyn = yeni;
+    }
+    kemik[0].updateWorldMatrix(false, true);
   }
 }

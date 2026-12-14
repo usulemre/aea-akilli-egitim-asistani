@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { BallCollider, ConvexHullCollider, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { RENK_KODU, type NesneTuru, type Renk } from '../etkinlik/sema';
+import type { Bicim } from './tutus';
 
 /**
  * Aşama 1 için kodla üretilen, lisans gerektirmeyen basit modeller.
@@ -173,6 +174,23 @@ export function NesneCarpistirici({ tur }: { tur: NesneTuru }) {
     case 'ucgen': return <ConvexHullCollider args={[ucgenHull]} />;
     case 'kare': return <CuboidCollider args={[0.33, SEKIL_KALINLIK / 2, 0.33]} />;
     case 'daire': return <CylinderCollider args={[SEKIL_KALINLIK / 2, 0.36]} />;
+  }
+}
+
+/** Fizik gövdesiyle aynı biçim (VR'da parmakların sarılması için). Üçgen levha, daire levha gibi sayılır. */
+export function nesneBicimi(tur: NesneTuru): Bicim {
+  const kutu = (x: number, y: number, z: number, o = [0, 0, 0]): Bicim => ({
+    tur: 'kutu',
+    yari: new THREE.Vector3(x, y, z),
+    ofset: new THREE.Vector3(o[0], o[1], o[2]),
+  });
+  switch (tur) {
+    case 'elma': case 'top': return { tur: 'kure', r: 0.3 };
+    case 'muz': return kutu(0.48, 0.12, 0.12, [0, 0.03, 0.02]);
+    case 'kalem': return kutu(0.6, 0.08, 0.08);
+    case 'kup': return kutu(0.25, 0.25, 0.25);
+    case 'kare': return kutu(0.33, SEKIL_KALINLIK / 2, 0.33);
+    case 'ucgen': case 'daire': return { tur: 'silindir', r: 0.36, h: SEKIL_KALINLIK / 2 };
   }
 }
 

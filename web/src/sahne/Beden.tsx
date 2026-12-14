@@ -4,8 +4,10 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MASA_YUKSEKLIGI, VR_OLCEK } from './vrDurum';
-import { avatarEline, eklemleriOku, elBaglamasi, JOINTS, parmaklariAyarla, type Tuslar } from './avatarEli';
-import { vrEller } from './vrEller';
+import * as fizik from '../oyun/fizik';
+import { avatarEline, avucCercevesi, eklemleriOku, elBaglamasi, JOINTS, parmaklariSar, tuslariUygula, type Tuslar } from './avatarEli';
+import { nesneBicimi } from './modeller';
+import { avuclar, eldeki, vrEller } from './vrEller';
 
 /**
  * VR'da çocuğun kendi bedeni: aşağı bakınca gövdesini, bacaklarını ve ayaklarını görür.
@@ -212,8 +214,19 @@ export function Beden() {
         const ms = durum.eklem[t];
         const kumanda = !el.kaynak.hand;
         if (eklemleriOku(el.kaynak, kare, uzay, koken, m.baglama[t], durum.tuslar[t], dt, ms)) {
-          parmaklariAyarla(ms, t === 'l' ? 'left' : 'right', kumanda ? durum.tuslar[t] : null);
+          if (kumanda) tuslariUygula(ms, durum.tuslar[t]);
           avatarEline(k, t, ms, m.baglama[t]);
+          // Avuç (tutulan nesne buraya oturur) ve tutulan nesneye sarılan parmaklar.
+          const taraf = t === 'l' ? 'left' : 'right';
+          avucCercevesi(k, t, s, avuclar[taraf]);
+          avuclar[taraf].zaman = performance.now();
+          const tut = eldeki[taraf];
+          const p = tut && fizik.konumAl(tut.id);
+          const q = tut && fizik.donusAl(tut.id);
+          if (tut && p && q) {
+            const n3 = { bicim: nesneBicimi(tut.tur), konum: new THREE.Vector3(p.x, p.y, p.z), donus: new THREE.Quaternion(q.x, q.y, q.z, q.w) };
+            parmaklariSar(k, t, m.temel, n3, avuclar[taraf], s);
+          }
         }
       }
     }
