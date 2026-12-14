@@ -12,7 +12,7 @@
     "yz-hazirla": "node scripts/yz-hazirla.mjs",
     "predev": "node scripts/yz-hazirla.mjs",
     "prebuild": "node scripts/yz-hazirla.mjs",
-    "test:birim": "tsc src/yz/elYorum.ts src/yz/sekil.ts src/dil/turkce.ts src/etkinlik/olusturucu.ts --rootDir src --outDir .test --target es2022 --module es2022 --skipLibCheck --ignoreConfig && node scripts/test-uzanti.mjs && node --test tests/"
+    "test:birim": "tsc src/yz/elYorum.ts src/yz/sekil.ts src/dil/turkce.ts src/etkinlik/olusturucu.ts src/sahne/kavrama.ts --rootDir src --outDir .test --target es2022 --module es2022 --skipLibCheck --ignoreConfig && node scripts/test-uzanti.mjs && node --test tests/"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.4.0",

@@ -115,7 +115,12 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noreferrer noopener">
           WebXR Input Profiles
         </a>{' '}
-        projesinden "generic-hand" modelidir (Copyright 2019 Amazon, MIT lisansı); ten rengine boyandı.
+        projesinden "generic-hand" modelidir (Copyright 2019 Amazon, MIT lisansı); ten rengine boyandı. Çocuğun VR'da
+        aşağı bakınca gördüğü kendi bedeni Quaternius'un{' '}
+        <a href="https://quaternius.com" target="_blank" rel="noreferrer noopener">
+          "Universal Base Characters"
+        </a>{' '}
+        paketindeki temel karakterdir (CC0); kıyafetleri AEA'da boyandı.
       </p>
       <h2>Yazı tipi</h2>
       <p>

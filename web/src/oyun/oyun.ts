@@ -174,7 +174,7 @@ export class Oyun {
   }
 
   /** Bırak: kapId verilirse nesne kaba yerleşir; yoksa olduğu yere düşer. */
-  birak(kapId: string | null) {
+  birak(kapId: string | null, hiz?: { x: number; y: number; z: number }) {
     const id = this.durum.tutulan;
     if (!id) return;
     const kap = kapId ? this.kap(kapId) : undefined;
@@ -200,7 +200,7 @@ export class Oyun {
       this.yerlestir(id, kap.id);
       return;
     }
-    fizik.birak(id, kapId);
+    fizik.birak(id, kapId, hiz);
   }
 
   kap(id: string): Kap | undefined {

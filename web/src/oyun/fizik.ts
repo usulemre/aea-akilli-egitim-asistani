@@ -26,13 +26,15 @@ interface Govde {
   varincaBirak: boolean;
   /** Hedefe varınca gidilecek ikinci hedef (yığına koyarken: önce üstüne, sonra aşağı). */
   sonraki: { x: number; y: number; z: number } | null;
+  /** VR'da elde: nesne eli gecikmesiz izler ve elin dönüşünü de alır. */
+  elde: { x: number; y: number; z: number; w: number } | null;
 }
 
 const govdeler = new Map<string, Govde>();
 const kaplar = new Map<string, { x: number; z: number }>();
 
 export function govdeKaydet(id: string, rb: RapierRigidBody, baslangic: { x: number; y: number; z: number }) {
-  govdeler.set(id, { rb, baslangic, hedef: null, varincaBirak: false, sonraki: null });
+  govdeler.set(id, { rb, baslangic, hedef: null, varincaBirak: false, sonraki: null, elde: null });
 }
 export function govdeSil(id: string) {
   govdeler.delete(id);
@@ -47,6 +49,11 @@ export function kapSil(id: string) {
 export function konumAl(id: string): { x: number; y: number; z: number } | null {
   const g = govdeler.get(id);
   return g ? g.rb.translation() : null;
+}
+
+export function donusAl(id: string): { x: number; y: number; z: number; w: number } | null {
+  const g = govdeler.get(id);
+  return g ? g.rb.rotation() : null;
 }
 
 const sinirla = (v: number, s: number) => Math.min(s, Math.max(-s, v));
@@ -64,6 +71,7 @@ export function kaldir(id: string) {
   g.hedef = { x: p.x, y: TUTMA_Y, z: p.z };
   g.varincaBirak = false;
   g.sonraki = null;
+  g.elde = null;
 }
 
 /** Yığına koy: nesne önce yığının üstüne süzülür, sonra yerine iner ve orada sabit kalır (kinematik). */
@@ -86,24 +94,47 @@ export function tasi(id: string, x: number, z: number, y?: number) {
   g.hedef = { x: sinirla(x, MASA_X), y: yy, z: sinirla(z, MASA_Z) };
 }
 
-/** Nesneyi bırakır. Kap verilirse önce kabın üstüne süzülür, sonra içine düşer. */
-export function birak(id: string, kapId: string | null) {
+/**
+ * VR'da elle tutarken: nesne elin içinde, elin konumu ve dönüşüyle (6 serbestlik). Masanın biraz dışına
+ * taşınabilir ama masanın içine giremez.
+ */
+export function eldeTasi(id: string, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }) {
+  const g = govdeler.get(id);
+  if (!g || !g.hedef) return;
+  g.hedef = { x: sinirla(p.x, MASA_X + 0.8), y: Math.min(4.5, Math.max(0.3, p.y)), z: sinirla(p.z, MASA_Z + 0.8) };
+  g.elde = { x: q.x, y: q.y, z: q.z, w: q.w };
+}
+
+/** Elden çıkarken hız sınırı (birim/sn): çocuk nesneyi fırlatabilir ama sınıfın öbür ucuna uçuramaz. */
+const ATIS_EN = 9;
+
+/**
+ * Nesneyi bırakır. Kap verilirse önce kabın üstüne süzülür, sonra içine düşer. hiz verilirse (VR'da elin bırakma
+ * anındaki hızı) nesne o hızla elden çıkar: atılır, yuvarlanır.
+ */
+export function birak(id: string, kapId: string | null, hiz?: { x: number; y: number; z: number }) {
   const g = govdeler.get(id);
   if (!g) return;
   const kap = kapId ? kaplar.get(kapId) : undefined;
   if (kap) {
     g.hedef = { x: kap.x, y: TUTMA_Y, z: kap.z };
     g.varincaBirak = true;
+    g.elde = null;
+    g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
     return;
   }
-  serbestBirak(g);
+  serbestBirak(g, hiz);
 }
 
-function serbestBirak(g: Govde) {
+function serbestBirak(g: Govde, hiz?: { x: number; y: number; z: number }) {
   g.hedef = null;
   g.varincaBirak = false;
+  g.elde = null;
   g.rb.setBodyType(DINAMIK, true);
-  g.rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  let v = hiz ?? { x: 0, y: 0, z: 0 };
+  const b = Math.hypot(v.x, v.y, v.z);
+  if (b > ATIS_EN) v = { x: (v.x * ATIS_EN) / b, y: (v.y * ATIS_EN) / b, z: (v.z * ATIS_EN) / b };
+  g.rb.setLinvel(v, true);
   g.rb.wakeUp();
 }
 
@@ -114,6 +145,7 @@ export function geriGonder(id: string) {
   g.hedef = null;
   g.varincaBirak = false;
   g.sonraki = null;
+  g.elde = null;
   g.rb.setBodyType(DINAMIK, true);
   g.rb.setTranslation({ x: g.baslangic.x, y: g.baslangic.y + 0.4, z: g.baslangic.z }, true);
   g.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
@@ -161,7 +193,16 @@ export function adim(dt: number) {
   const k = 1 - Math.exp(-dt * 14);
   for (const g of govdeler.values()) {
     const p = g.rb.translation();
-    if (g.hedef) {
+    if (g.hedef && g.elde) {
+      // Elde: eli neredeyse gecikmesiz izler (gerçek tutma hissi).
+      const ke = 1 - Math.exp(-dt * 45);
+      g.rb.setNextKinematicTranslation({
+        x: p.x + (g.hedef.x - p.x) * ke,
+        y: p.y + (g.hedef.y - p.y) * ke,
+        z: p.z + (g.hedef.z - p.z) * ke,
+      });
+      g.rb.setNextKinematicRotation(g.elde);
+    } else if (g.hedef) {
       // Kaldırılan nesne önce dikey yükselir, sonra yatay gider: alçaktan geçip
       // masadaki diğer nesnelere çarparak onları itmesin.
       const yukseliyor = g.hedef.y >= TUTMA_Y - 0.01 && p.y < TUTMA_Y - 0.3;
@@ -190,4 +231,4 @@ function geriGonderGovde(g: Govde) {
   for (const [id, x] of govdeler) if (x === g) geriGonder(id);
 }
 
-if (import.meta.env.DEV) (globalThis as unknown as { __fizik: unknown }).__fizik = { konumAl };
+if (import.meta.env.DEV) (globalThis as unknown as { __fizik: unknown }).__fizik = { konumAl, donusAl };

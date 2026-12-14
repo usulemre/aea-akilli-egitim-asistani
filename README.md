@@ -2,7 +2,7 @@
 
 Özel eğitim ihtiyacı olan çocuklar için **web tabanlı, 3D etkileşimli, Türkçe sesli yönergeli ve VR destekli** açık kaynak bir eğitim platformu.
 
-Çocuklar nesneleri, renkleri, şekilleri ve hayvanları tanır; "Topu al ve sepete koy" gibi yönergeleri dinleyip 3D nesnelerle (fare, dokunma, klavye, kamera ile el takibi veya VR'da gerçek ellerle) uygular. Öğretmenler kod yazmadan etkinlik hazırlar, ücretsiz 3D modeller bulur, fotoğraflarla sisteme yeni nesneler öğretir.
+Çocuklar nesneleri, renkleri, şekilleri ve hayvanları tanır; "Topu al ve sepete koy" gibi yönergeleri dinleyip 3D nesnelerle (fare, dokunma, klavye, kamera ile el takibi veya VR'da gerçek ellerle; VR'da nesneyi parmaklarıyla kavrar ve aşağı bakınca kendi bedenini görür) uygular. Öğretmenler kod yazmadan etkinlik hazırlar, ücretsiz 3D modeller bulur, fotoğraflarla sisteme yeni nesneler öğretir.
 
 > **Durum:** Aşama 1 tamam (öğretmen denemesi bekleniyor), Aşama 2 yerelde çalışıyor (hesaplar, katalog, panel, çevrimdışı), Aşama 3 yerelde çalışıyor (cihazda nesne tanıma, “Kameraya göster”, öğretmen fotoğrafla tanıma; telefon/Quest ölçümleri bekleniyor), Aşama 4 yerelde çalışıyor (açık lisanslı fotoğraf toplama, otomatik eleme, Mac işçisi, öğretmen onay ızgarası), Aşama 5 yerelde çalışıyor (“Nesne öğret”: biliniyor mu? → fotoğraf → sızıntısız ölçüm → yönetici imzası → yayın, tek tıkla geri alma). Çalıştırmak için: [web/README.md](web/README.md) · [api/README.md](api/README.md)
 

@@ -14,3 +14,18 @@ Değişiklikler / Changes:
 - Gözün dış parlak kabuğu yarı saydam yapıldı / outer eye shell made semi-transparent.
 - Duruş ve bütün hareketler AEA'da kodla eklendi (web/src/sahne/Rehber.tsx) / pose and all motion added in code.
 - ogretmen-portre.webp bu modelden çizildi / portrait rendered from this model.
+
+Çocuğun VR bedeni / Child's VR body
+===================================
+
+beden.glb şu esere dayanır / is based on:
+"Universal Base Characters" (Superhero_Male_FullBody), Quaternius (https://quaternius.com)
+lisans / license: CC0 1.0 Universal (public domain dedication). Atıf gerekmez; teşekkür olarak anılır.
+
+Değişiklikler / Changes:
+- Gözler ve kaşlar çıkarıldı / eyes and eyebrows removed.
+- Dokular kaldırıldı; kıyafet (sweatshirt, kot pantolon, spor ayakkabı) köşe rengiyle boyandı /
+  textures removed; clothes painted as vertex colours.
+- Ağ quantize ve meshopt ile sıkıştırıldı / quantized, meshopt compression.
+- Boy ölçeği, baş/el gizleme, kol IK ve adımlar AEA'da kodla (web/src/sahne/Beden.tsx) / scaling, hidden head and
+  hands, arm IK and steps added in code.

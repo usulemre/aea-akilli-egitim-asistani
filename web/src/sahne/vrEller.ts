@@ -37,6 +37,18 @@ function okuEklem(kare: XRFrame, uzay: XRReferenceSpace, el: XRHand, ad: XRHandJ
   return true;
 }
 
+/**
+ * Kumandayı tutan elin bileği, kumandanın ışın çerçevesinde (ışın ileri, -Z): tutma noktasının 7 cm gerisinde
+ * (parmak yönünün tersine) ve 3 cm dış yanında; sap avucun içinde kalır. Gerçek el modeli (GercekEl) ve beden
+ * (kolun bileğe uzanması) aynı noktayı kullanır.
+ */
+export const KUMANDA_ELI = { arka: new THREE.Vector3(0, 0.29, 0.96).normalize(), geri: 0.07, dis: 0.03 };
+export function kumandaBilekOfseti(taraf: 'left' | 'right', out: THREE.Vector3) {
+  return out.set(taraf === 'right' ? KUMANDA_ELI.dis : -KUMANDA_ELI.dis, 0, 0).addScaledVector(KUMANDA_ELI.arka, KUMANDA_ELI.geri);
+}
+const _of = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+
 /** Canvas içinde, XR bağlamında bir kez kullanılır. */
 export function VrElIzleyici() {
   useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
@@ -62,10 +74,17 @@ export function VrElIzleyici() {
         if (!poz) continue;
         const p = poz.transform.position;
         e.kumanda = true;
-        e.bilek.set(p.x, p.y, p.z).applyMatrix4(koken);
-        e.avuc.copy(e.bilek);
-        e.isaret.copy(e.bilek);
-        e.basparmak.copy(e.bilek);
+        // Avuç = tutma noktası; bilek ışın yönüne göre geride (gerçek el modeliyle aynı yer).
+        e.avuc.set(p.x, p.y, p.z);
+        const isin = kare.getPose(kaynak.targetRaySpace, uzay);
+        if (isin) {
+          const o = isin.transform.orientation;
+          kumandaBilekOfseti(taraf, _of).applyQuaternion(_q.set(o.x, o.y, o.z, o.w));
+          e.bilek.copy(e.avuc).add(_of).applyMatrix4(koken);
+        } else e.bilek.copy(e.avuc).applyMatrix4(koken);
+        e.avuc.applyMatrix4(koken);
+        e.isaret.copy(e.avuc);
+        e.basparmak.copy(e.avuc);
         e.var = true;
       }
     }
@@ -90,3 +109,6 @@ export function titret(kaynak: XRInputSource | null | undefined, guc: number, su
 }
 
 if (import.meta.env.DEV) (globalThis as unknown as { __vrEller: unknown }).__vrEller = vrEller;
+
+/** Elde tutulan nesne (parmaklar ona sarılır): nesne kimliği ve sahne birimiyle yarıçapı. */
+export const eldeki: Record<'left' | 'right', { id: string; yaricap: number } | null> = { left: null, right: null };
