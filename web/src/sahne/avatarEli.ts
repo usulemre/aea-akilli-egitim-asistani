@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buk, type Parmak } from './kavrama';
-import { parmagiKapat, type Nesne3 } from './tutus';
+import { parmagiKapat, type Nesne3, type TutusDurusu } from './tutus';
 import { KUMANDA_ELI, kumandaBilekOfseti } from './vrEller';
 
 /**
@@ -239,15 +239,20 @@ export function avucCercevesi(k: Record<string, THREE.Bone>, t: Taraf, s: number
   return out;
 }
 
-/** Boğum başına en büyük bükülme (rad): parmaklarda MCP, PIP, DIP; başparmakta CMC, MCP, IP. */
-const SINIR_PARMAK = [1.55, 1.75, 1.2];
-const SINIR_BASPARMAK = [0.8, 0.9, 1.1];
 /** Parmak yarıçapı (model metresi). */
 const PARMAK_KALINLIK = 0.009;
+/** Yana açılma çarpanı: işaret başparmağa doğru, orta düz, yüzük ve serçe öbür yana. */
+const ACILMA: Record<string, number> = { index: 1, middle: 0, ring: -0.8, pinky: -1.6 };
+
+/** Bir elin parmak kemikleri (her parmakta kök, orta, uç): geçiş için yerel dönüşleri saklanır. */
+export function parmakKemikleri(k: Record<string, THREE.Bone>, t: Taraf): THREE.Bone[] {
+  return Object.keys(PARMAK_EKLEM).flatMap((ad) => [1, 2, 3].map((i) => k[`${ad}_0${i}_${t}`]));
+}
 
 /**
- * Tutulan nesneye sar: parmaklar düz duruştan (bağlama) başlayıp boğum boğum nesneye değene kadar kapanır.
- * temel: kemiklerin bağlama dönüşleri. Avucun normali bükülme yönünü verir; başparmak nesneye doğru kapanır.
+ * Tutulan nesneye sar (oyunlardaki tutuş duruşu + yüzeye oturtma): parmaklar düz duruştan başlar, duruşun
+ * açılmasıyla yana yayılır, sonra boğum boğum duruşun açılarına kadar kapanır; nesneye daha önce değen kemikte
+ * durur. Avucun normali bükülme yönünü verir; başparmak nesneye doğru kapanır. temel: bağlama dönüşleri.
  */
 export function parmaklariSar(
   k: Record<string, THREE.Bone>,
@@ -256,17 +261,31 @@ export function parmaklariSar(
   n: Nesne3,
   avuc: AvucCercevesi,
   s: number,
+  durus: TutusDurusu,
 ) {
+  const yan = _dp(k, `index_01_${t}`, new THREE.Vector3()).sub(_dp(k, `pinky_01_${t}`, new THREE.Vector3())).normalize();
   for (const ad of Object.keys(PARMAK_EKLEM)) {
     const kemik = [1, 2, 3].map((i) => k[`${ad}_0${i}_${t}`]);
     for (const b of kemik) b.quaternion.copy(temel.get(b)!);
     kemik[0].updateWorldMatrix(false, true);
-    const noktalar = [...kemik, k[`${ad}_04_leaf_${t}`]].map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld));
     const basparmak = ad === 'thumb';
+    const nokta = () => [...kemik, k[`${ad}_04_leaf_${t}`]].map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld));
+    // Yana açılma: kök kemik avuç düzleminde döner (ucu yan yönüne doğru).
+    const f = ACILMA[ad] ?? 0;
+    if (!basparmak && f !== 0 && durus.acilma > 0) {
+      const P0 = nokta();
+      const d = P0[1].clone().sub(P0[0]);
+      const eks = new THREE.Vector3().crossVectors(d, yan).normalize().multiplyScalar(Math.sign(f));
+      const dq = new THREE.Quaternion().setFromAxisAngle(eks, Math.abs(f) * durus.acilma);
+      const dunya = kemik[0].getWorldQuaternion(new THREE.Quaternion()).premultiply(dq);
+      kemik[0].quaternion.copy(kemik[0].parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(dunya));
+      kemik[0].updateWorldMatrix(false, true);
+    }
+    const noktalar = nokta();
     const eksen = basparmak
       ? null
       : new THREE.Vector3().crossVectors(noktalar[1].clone().sub(noktalar[0]), avuc.normal).normalize();
-    const c = parmagiKapat(noktalar, eksen, basparmak ? SINIR_BASPARMAK : SINIR_PARMAK, n, PARMAK_KALINLIK * s);
+    const c = parmagiKapat(noktalar, eksen, basparmak ? durus.basparmak : durus.parmak, n, PARMAK_KALINLIK * s);
     // Dünyada: kemik j'nin yeni dönüşü = (q_j · … · q_0) · eski dönüşü. Yerele ebeveynin yeni dönüşüyle çevrilir.
     const birikim = new THREE.Quaternion();
     let ebeveyn = kemik[0].parent!.getWorldQuaternion(new THREE.Quaternion());

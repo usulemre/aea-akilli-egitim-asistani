@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MASA_YUKSEKLIGI, VR_OLCEK } from './vrDurum';
 import * as fizik from '../oyun/fizik';
-import { avatarEline, avucCercevesi, eklemleriOku, elBaglamasi, JOINTS, parmaklariSar, tuslariUygula, type Tuslar } from './avatarEli';
+import { avatarEline, avucCercevesi, eklemleriOku, elBaglamasi, JOINTS, parmakKemikleri, parmaklariSar, tuslariUygula, type Tuslar } from './avatarEli';
+import { tutusDurusu } from './tutus';
 import { nesneBicimi } from './modeller';
 import { avuclar, eldeki, vrEller } from './vrEller';
 
@@ -32,6 +33,8 @@ const GOZ_ASAGI = 0.12;
 const GOZ_GERI = 0.13;
 const ADIM_ESIK = 0.15; // m
 const ADIM_SURE = 0.32; // sn
+/** Parmakların gerçek elden tutuş duruşuna (ve geri) geçiş süresi (sn). */
+const GECIS = 0.14;
 
 type Taraf = 'l' | 'r';
 
@@ -94,6 +97,7 @@ export function Beden() {
       temel,
       baglama,
       dirsekYeri,
+      parmak: { l: parmakKemikleri(k, 'l'), r: parmakKemikleri(k, 'r') },
       kol: { l1: uz('lowerarm_l'), l2: uz('hand_l') },
       bacak: { l1: uz('calf_l'), l2: uz('foot_l') },
     };
@@ -107,6 +111,9 @@ export function Beden() {
       sira: 'l' as Taraf,
       eklem: { l: JOINTS.map(() => new THREE.Matrix4()), r: JOINTS.map(() => new THREE.Matrix4()) },
       tuslar: { l: { kavrama: 0, tetik: 0, basparmak: 0 }, r: { kavrama: 0, tetik: 0, basparmak: 0 } } as Record<Taraf, Tuslar>,
+      /** Tutuş duruşunun ağırlığı (0 gerçek el, 1 tutuş) ve son tutuşun parmak dönüşleri (bırakınca geri geçiş için). */
+      agirlik: { l: 0, r: 0 } as Record<Taraf, number>,
+      tutus: { l: null, r: null } as Record<Taraf, THREE.Quaternion[] | null>,
     }),
     [],
   );
@@ -220,13 +227,23 @@ export function Beden() {
           const taraf = t === 'l' ? 'left' : 'right';
           avucCercevesi(k, t, s, avuclar[taraf]);
           avuclar[taraf].zaman = performance.now();
+          // Tutuş: parmaklar gerçek elden tutuş duruşuna GECIS saniyede yumuşakça geçer, bırakınca geri döner.
+          const kemikler = m.parmak[t];
+          const izlenen = kemikler.map((b) => b.quaternion.clone());
           const tut = eldeki[taraf];
           const p = tut && fizik.konumAl(tut.id);
           const q = tut && fizik.donusAl(tut.id);
+          const tutuyor = !!(tut && p && q);
           if (tut && p && q) {
-            const n3 = { bicim: nesneBicimi(tut.tur), konum: new THREE.Vector3(p.x, p.y, p.z), donus: new THREE.Quaternion(q.x, q.y, q.z, q.w) };
-            parmaklariSar(k, t, m.temel, n3, avuclar[taraf], s);
+            const bicim = nesneBicimi(tut.tur);
+            const n3 = { bicim, konum: new THREE.Vector3(p.x, p.y, p.z), donus: new THREE.Quaternion(q.x, q.y, q.z, q.w) };
+            parmaklariSar(k, t, m.temel, n3, avuclar[taraf], s, tutusDurusu(bicim));
+            durum.tutus[t] = kemikler.map((b) => b.quaternion.clone());
           }
+          durum.agirlik[t] = THREE.MathUtils.clamp(durum.agirlik[t] + (tutuyor ? dt : -dt) / GECIS, 0, 1);
+          const w = THREE.MathUtils.smoothstep(durum.agirlik[t], 0, 1);
+          const hedef = durum.tutus[t];
+          kemikler.forEach((b, i) => b.quaternion.copy(izlenen[i]).slerp(hedef?.[i] ?? izlenen[i], hedef ? w : 0));
         }
       }
     }

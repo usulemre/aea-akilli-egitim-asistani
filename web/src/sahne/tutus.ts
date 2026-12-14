@@ -149,3 +149,83 @@ export function parmagiKapat(
   const son = kur(acilar);
   return { donusler: son.donusler, noktalar: son.P };
 }
+
+/**
+ * Tutuş duruşu (oyunlardaki "grab pose"): nesnenin biçimine göre elin önceden ayarlanmış duruşu. Parmaklar bu
+ * duruşa kadar kapanır; nesneye daha önce değerse orada durur (yüzeye oturur). Böylece nesneye erişemeyen parmak
+ * da yumruk değil, o tutuşa yakışan doğal bir kıvrımda kalır.
+ */
+export interface TutusDurusu {
+  ad: 'kure' | 'uzun' | 'kutu' | 'yassi';
+  /** Parmak boğumlarının (kök, orta, uç) en çok bükülmesi (rad). */
+  parmak: [number, number, number];
+  /** Başparmak boğumlarının en çok bükülmesi (rad). */
+  basparmak: [number, number, number];
+  /** Parmakların yana açılması (rad): işaret başparmağa doğru, yüzük ve serçe öbür yana. */
+  acilma: number;
+}
+
+const DURUSLAR: Record<TutusDurusu['ad'], TutusDurusu> = {
+  // Top, elma: parmaklar aralı, kubbe gibi sarar.
+  kure: { ad: 'kure', parmak: [1.05, 1.15, 0.85], basparmak: [0.7, 0.7, 0.8], acilma: 0.13 },
+  // Muz, kalem: avucun içinden geçer, parmaklar bitişik ve tam kapanır.
+  uzun: { ad: 'uzun', parmak: [1.5, 1.65, 1.1], basparmak: [0.8, 0.9, 1.0], acilma: 0.0 },
+  // Küp: parmaklar yüze yaslanır, uçlar kenarı kavrar.
+  kutu: { ad: 'kutu', parmak: [1.25, 1.4, 0.95], basparmak: [0.7, 0.8, 0.9], acilma: 0.05 },
+  // Levha (kare, üçgen, daire): avuç yüzde, parmaklar kenardan aşağı kıvrılır.
+  yassi: { ad: 'yassi', parmak: [1.1, 1.55, 1.05], basparmak: [0.55, 0.7, 0.9], acilma: 0.07 },
+};
+
+/** Biçimin yarı boyları (yerel x, y, z). */
+function yariBoylar(b: Bicim): [number, number, number] {
+  if (b.tur === 'kure') return [b.r, b.r, b.r];
+  if (b.tur === 'kutu') return [b.yari.x, b.yari.y, b.yari.z];
+  return [b.r, b.h, b.r];
+}
+
+/** Biçime uyan tutuş duruşu. */
+export function tutusDurusu(b: Bicim): TutusDurusu {
+  if (b.tur === 'kure') return DURUSLAR.kure;
+  const y = [...yariBoylar(b)].sort((a, c) => a - c);
+  if (y[2] > 1.6 * y[1]) return DURUSLAR.uzun;
+  if (y[0] < 0.6 * y[1]) return DURUSLAR.yassi;
+  return DURUSLAR.kutu;
+}
+
+/**
+ * Nesneyi ele doğal hizaya döndür (oyunlarda "snap"): uzun nesne avucun içinden enine geçer, levha yüzüyle
+ * avuca yatar, küp bir yüzüyle avuca oturur. Küre döndürülmez. Nesne o anki duruşuna en yakın hizaya döner (en
+ * küçük dönüş). avucQ: avuç çerçevesi (x enine, y avuçtan dışarı, z parmaklara).
+ */
+export function eleHizala(b: Bicim, nesneQ: THREE.Quaternion, avucQ: THREE.Quaternion): THREE.Quaternion {
+  if (b.tur === 'kure') return nesneQ.clone();
+  const P = [0, 1, 2].map((i) => new THREE.Vector3().setComponent(i, 1).applyQuaternion(avucQ));
+  const W = [0, 1, 2].map((i) => new THREE.Vector3().setComponent(i, 1).applyQuaternion(nesneQ));
+  const y = yariBoylar(b);
+  const sira = [0, 1, 2].sort((a, c) => y[a] - y[c]); // kısa → uzun
+  const durus = tutusDurusu(b).ad;
+  // Birinci eşleme: hangi yerel eksen hangi avuç eksenine.
+  let a: number;
+  let pa: number;
+  if (durus === 'uzun') [a, pa] = [sira[2], 0];
+  else if (durus === 'yassi') [a, pa] = [sira[0], 1];
+  else {
+    a = [0, 1, 2].reduce((en, i) => (Math.abs(W[i].dot(P[1])) > Math.abs(W[en].dot(P[1])) ? i : en), 0);
+    pa = 1;
+  }
+  const hedefA = P[pa].clone().multiplyScalar(Math.sign(W[a].dot(P[pa])) || 1);
+  // İkinci eşleme: kalan eksenlerden ikinci avuç eksenine en yakın olanı.
+  const pb = pa === 0 ? 2 : pa === 1 ? 2 : 0;
+  const kalan = [0, 1, 2].filter((i) => i !== a);
+  const bEks = kalan.reduce((en, i) => (Math.abs(W[i].dot(P[pb])) > Math.abs(W[en].dot(P[pb])) ? i : en), kalan[0]);
+  const hedefB = P[pb].clone().multiplyScalar(Math.sign(W[bEks].dot(P[pb])) || 1);
+  const c = 3 - a - bEks;
+  // Sağ el kuralı: (a, b, c) döngüsel sıradaysa c = a × b, değilse b × a.
+  const dongusel = (bEks - a + 3) % 3 === 1;
+  const hedefC = dongusel ? new THREE.Vector3().crossVectors(hedefA, hedefB) : new THREE.Vector3().crossVectors(hedefB, hedefA);
+  const sut: THREE.Vector3[] = [];
+  sut[a] = hedefA;
+  sut[bEks] = hedefB;
+  sut[c] = hedefC;
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sut[0], sut[1], sut[2]));
+}

@@ -92,3 +92,34 @@ test('açıkken nesneye yaslanan başparmak düz kalmaz, yüzeyi izleyerek kıvr
   assert.ok(enYakin(c.noktalar, n) > kal - 0.0015, 'içine girdi');
   assert.ok(c.noktalar[3].distanceTo(n.konum) < parmak[3].distanceTo(n.konum) - 0.005, 'uç yüzeye yaklaşmadı');
 });
+
+test('tutuş duruşu biçime göre seçilir', async () => {
+  const { tutusDurusu } = await import('../.test/sahne/tutus.js');
+  const k = (x, y, z) => ({ tur: 'kutu', yari: V(x, y, z), ofset: V(0, 0, 0) });
+  assert.equal(tutusDurusu(kure(0.3)).ad, 'kure');
+  assert.equal(tutusDurusu(k(0.48, 0.12, 0.12)).ad, 'uzun'); // muz
+  assert.equal(tutusDurusu(k(0.25, 0.25, 0.25)).ad, 'kutu');
+  assert.equal(tutusDurusu(k(0.33, 0.08, 0.33)).ad, 'yassi');
+  assert.equal(tutusDurusu({ tur: 'silindir', r: 0.36, h: 0.08 }).ad, 'yassi');
+});
+
+test('ele hizalama: muz avuçtan enine geçer, levha avuca yatar, dönüş geçerli ve en küçük', async () => {
+  const { eleHizala } = await import('../.test/sahne/tutus.js');
+  const avucQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.7, 0.2));
+  const P = [0, 1, 2].map((i) => V(0, 0, 0).setComponent(i, 1).applyQuaternion(avucQ));
+  const muz = { tur: 'kutu', yari: V(0.48, 0.12, 0.12), ofset: V(0, 0, 0) };
+  const nq = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, 0.4, -0.5));
+  const h = eleHizala(muz, nq, avucQ);
+  yakin(h.length(), 1, 1e-6);
+  const uzun = V(1, 0, 0).applyQuaternion(h);
+  yakin(Math.abs(uzun.dot(P[0])), 1, 1e-6);
+  // Aynı hizada olan nesne yerinde kalır.
+  const hiza = eleHizala(muz, h, avucQ);
+  yakin(Math.abs(hiza.dot(h)), 1, 1e-6);
+  const levha = { tur: 'kutu', yari: V(0.33, 0.08, 0.33), ofset: V(0, 0, 0) };
+  const hl = eleHizala(levha, nq, avucQ);
+  yakin(Math.abs(V(0, 1, 0).applyQuaternion(hl).dot(P[1])), 1, 1e-6);
+  // Küre olduğu gibi kalır.
+  const hk = eleHizala(kure(0.3), nq, avucQ);
+  yakin(Math.abs(hk.dot(nq)), 1, 1e-9);
+});

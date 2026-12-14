@@ -16,7 +16,7 @@ import { ahsapDokusu } from './ahsap';
 import { Efektler } from './Efektler';
 import { Konfeti } from './Konfeti';
 import { avuclar, avucGuncel, eldeki, titret, vrEller } from './vrEller';
-import { avucaOturt } from './tutus';
+import { avucaOturt, dunyaUzakligi, eleHizala } from './tutus';
 import { VrDuyular, ElCarpistiricilari } from './VrDuyular';
 import { Sinif } from './Sinif';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
@@ -30,16 +30,18 @@ const KAVRA_PAY = 0.025;
 const AVUC_PAY = 0.06;
 /** Parmak uçları avuçtan tutuş anına göre bu kadar (m) uzaklaşınca el açılmış sayılır ve bırakılır. */
 const ACIK_PAY = 0.035;
+/** Nesnenin avuca oturma zaman sabiti (sn): ~3 katında yerine varır. */
+const OTURMA = 0.04;
 
 /** Elin kapanması: işaret, orta, yüzük uçlarının avuca ortalama uzaklığı (küçük = kapalı). */
 function kapanma(e: { avuc: THREE.Vector3; isaret: THREE.Vector3; orta: THREE.Vector3; yuzuk: THREE.Vector3 }) {
   return (e.isaret.distanceTo(e.avuc) + e.orta.distanceTo(e.avuc) + e.yuzuk.distanceTo(e.avuc)) / 3;
 }
 
-/** Başparmak, işaret, orta, yüzük uçlarından kaçı merkeze sinir'den yakın. */
-function yakinUclar(e: { basparmak: THREE.Vector3; isaret: THREE.Vector3; orta: THREE.Vector3; yuzuk: THREE.Vector3 }, p: THREE.Vector3Like, sinir: number) {
+/** Başparmak, işaret, orta, yüzük uçlarından kaçı nesnenin yüzeyine sinir'den yakın (uzaklık: gerçek biçimden). */
+function yakinUclar(e: { basparmak: THREE.Vector3; isaret: THREE.Vector3; orta: THREE.Vector3; yuzuk: THREE.Vector3 }, yuzey: (v: THREE.Vector3) => number, sinir: number) {
   let n = 0;
-  for (const u of [e.basparmak, e.isaret, e.orta, e.yuzuk]) if (u.distanceTo(p) < sinir) n++;
+  for (const u of [e.basparmak, e.isaret, e.orta, e.yuzuk]) if (yuzey(u) < sinir) n++;
   return n;
 }
 
@@ -361,6 +363,9 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
     /** Elde: nesnenin el çerçevesindeki yeri ve dönüşü (tutma anında sabitlenir). */
     ofset: THREE.Vector3 | null;
     ofsetQ: THREE.Quaternion | null;
+    /** Avuca oturma: nesnenin varacağı yer ve dönüş (el çerçevesinde); ofset bunlara yumuşakça yaklaşır. */
+    oturHedef: THREE.Vector3 | null;
+    oturHedefQ: THREE.Quaternion | null;
     /** Son karelerin el konumları (bırakma hızı için). */
     iz: { t: number; p: THREE.Vector3 }[];
   } | null>(null);
@@ -393,6 +398,8 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
       isin: dogal ? false : null,
       ofset: null,
       ofsetQ: null,
+      oturHedef: null,
+      oturHedefQ: null,
       iz: [],
       birak: () => {
         oturum?.removeEventListener('selectend', bitti);
@@ -412,7 +419,7 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
   useEffect(() => () => xrBitir(), []);
   const xrOturumu = useRef<XRSession | null>(null);
   const isin = useMemo(() => new THREE.Ray(), []);
-  useFrame(({ gl, camera }, _dt, kare?: XRFrame) => {
+  useFrame(({ gl, camera }, dt, kare?: XRFrame) => {
     xrOturumu.current = gl.xr.getSession();
     if (xrOturumu.current && sablon !== 'bul' && !yerlesti) dogalKavrama();
     const t = xrTut.current;
@@ -462,13 +469,27 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
       const ters = elQ.clone().invert();
       const nq = new THREE.Quaternion(q.x, q.y, q.z, q.w);
       const r = nesneYuksekligi(nesne.tur);
-      let yer = new THREE.Vector3(p.x, p.y, p.z);
-      // Avuca otur: nesne olduğu duruşla avucun içine yaslanır. Yoksa tutma noktasından en çok yarıçapı kadar uzakta.
-      if (avucla) yer = avucaOturt({ bicim: nesneBicimi(nesne.tur), konum: yer, donus: nq }, nokta, avuclar[taraf].normal);
-      const ofset = yer.sub(nokta);
-      t.ofset = (avucla || t.dogal ? ofset : ofset.clampLength(0, r * 0.6)).applyQuaternion(ters);
+      const yer = new THREE.Vector3(p.x, p.y, p.z);
+      const ofset = yer.clone().sub(nokta);
+      if (avucla) {
+        // Avuca otur (oyunlardaki "snap"): nesne ele doğal hizaya döner (muz avuçtan enine, levha avuca yatık) ve
+        // avucun içine yaslanır; oraya OTURMA süresinde kayarak varır, ışınlanmaz.
+        const bicim = nesneBicimi(nesne.tur);
+        const hq = eleHizala(bicim, nq, elQ);
+        const otur = avucaOturt({ bicim, konum: yer, donus: hq }, nokta, avuclar[taraf].normal);
+        t.oturHedef = otur.sub(nokta).applyQuaternion(ters);
+        t.oturHedefQ = ters.clone().multiply(hq);
+        t.ofset = ofset.applyQuaternion(ters);
+      } else {
+        t.ofset = (t.dogal ? ofset : ofset.clampLength(0, r * 0.6)).applyQuaternion(ters);
+      }
       t.ofsetQ = ters.multiply(nq);
       eldeki[taraf] = { id: nesne.id, tur: nesne.tur };
+    }
+    if (t.oturHedef && t.oturHedefQ) {
+      const a = 1 - Math.exp(-dt / OTURMA);
+      t.ofset.lerp(t.oturHedef, a);
+      t.ofsetQ.slerp(t.oturHedefQ, a);
     }
     const hedef = t.ofset.clone().applyQuaternion(elQ).add(nokta);
     // Avuçla kavrama: el açılınca (parmak uçları avuçtan tutuş anına göre ACIK_PAY kadar uzaklaşınca) bırak. Nesneye
@@ -489,16 +510,19 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
     const d = oyun.al();
     if (d.bitti || (d.tutulan && d.tutulan !== nesne.id)) return;
     const p = fizik.konumAl(nesne.id);
-    if (!p) return;
-    const r = nesneYuksekligi(nesne.tur);
+    const q = fizik.donusAl(nesne.id);
+    if (!p || !q) return;
+    // Uzaklıklar nesnenin gerçek biçiminden (muz, kalem, levha da kavransın; merkezden ölçmek yalnız küreye uyar).
+    const n3 = { bicim: nesneBicimi(nesne.tur), konum: new THREE.Vector3(p.x, p.y, p.z), donus: new THREE.Quaternion(q.x, q.y, q.z, q.w) };
+    const yuzey = (v: THREE.Vector3) => dunyaUzakligi(n3, v);
     for (const taraf of ['left', 'right'] as const) {
       const e = vrEller[taraf];
       if (!e.var || e.kumanda || !e.kaynak || xrTut.current?.kaynak === e.kaynak) continue;
       if (eldeki[taraf] && eldeki[taraf]!.id !== nesne.id) continue;
-      const sinir = r + KAVRA_PAY * VR_OLCEK;
-      const basparmak = e.basparmak.distanceTo(p as THREE.Vector3Like) < sinir;
-      const avuc = e.avuc.distanceTo(p as THREE.Vector3Like) < r + AVUC_PAY * VR_OLCEK;
-      if (basparmak && avuc && yakinUclar(e, p, sinir) >= 3) {
+      const sinir = KAVRA_PAY * VR_OLCEK;
+      const basparmak = yuzey(e.basparmak) < sinir;
+      const avuc = yuzey(e.avuc) < AVUC_PAY * VR_OLCEK;
+      if (basparmak && avuc && yakinUclar(e, yuzey, sinir) >= 3) {
         oyun.girdiBildir('vr_el');
         oyun.tut(nesne.id, true);
         if (oyun.al().tutulan === nesne.id) xrTutBasla(e.kaynak, true);
