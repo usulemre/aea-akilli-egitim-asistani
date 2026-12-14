@@ -168,6 +168,7 @@ export class Oyun {
     if (this.durum.bitti || this.etkinlik.sablon === 'bul' || id in this.durum.yerlesen) return;
     if (this.durum.tutulan && this.durum.tutulan !== id) fizik.birak(this.durum.tutulan, null);
     fizik.kaldir(id);
+    efekt('al');
     const ilkKap = this.etkinlik.hedef.kap ?? fizik.kapIdleri()[0] ?? null;
     this.guncelle({ tutulan: id, odak: id, kapOdak: ilkKap, ipucuNesne: null });
   }
@@ -179,6 +180,7 @@ export class Oyun {
     const kap = kapId ? this.kap(kapId) : undefined;
     const n = this.nesne(id)!;
     this.guncelle({ tutulan: null, kapOdak: null });
+    efekt('birak');
     // Delik: yanlış biçim delikten geçmez → nesne yerine döner (içine düşüp kaybolmasın).
     if (kap?.tur === 'delik' && !kabaUygun(this.etkinlik, n, kap)) {
       // Nesne bir an deliğin/tabanın üstünde durur ("olmadı"), sonra yerine döner.

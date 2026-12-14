@@ -103,7 +103,7 @@ export default defineConfig({
         icons: [],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,json,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,json,svg,woff2}', 'ses/efekt/*.m4a'],
         // Büyük yapay zekâ dosyaları ön önbelleğe alınmaz; ilk kamera etkinliğinde iner, sonra önbellekte kalır.
         // VR kütüphanesinin öykünücüsü ve sentetik odaları (emulate, *_room, office_*) pakette ayrı parça olarak
         // durur ama hiç yüklenmez (öykünücü kapalı); ön önbelleğe girip her cihaza ~5 MB indirilmesin.

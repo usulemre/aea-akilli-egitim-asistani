@@ -170,6 +170,7 @@ function baglamAl(): AudioContext | null {
 export function sesiEtkinlestir() {
   const b = baglamAl();
   if (b && b.state === 'suspended') void b.resume();
+  if (b) efektleriYukle(b);
   if (speechVar) {
     // Boş bir konuşma iOS Safari'de sentezi etkinleştirir.
     const s = new SpeechSynthesisUtterance('');
@@ -177,7 +178,51 @@ export function sesiEtkinlestir() {
   }
 }
 
-export function efekt(tur: 'dogru' | 'tamam' | 'tik') {
+export type EfektTuru = 'dogru' | 'tamam' | 'tik' | 'al' | 'birak';
+
+// Kayıtlı efektler: Kenney "Interface Sounds" (CC0), AAC'ye çevrildi (public/ses/efekt). İlk kullanımda bir kez
+// indirilip çözülür; hazır değilse aşağıdaki sentez sesi çalar.
+const EFEKT_DOSYA: Record<EfektTuru, string> = {
+  al: 'al',
+  birak: 'birak',
+  dogru: 'dogru',
+  tamam: 'tamam',
+  tik: 'tik',
+};
+const EFEKT_SES: Record<EfektTuru, number> = { al: 0.5, birak: 0.45, dogru: 0.6, tamam: 0.7, tik: 0.35 };
+const tamponlar = new Map<EfektTuru, AudioBuffer>();
+let efektlerYukleniyor = false;
+
+function efektleriYukle(b: AudioContext) {
+  if (efektlerYukleniyor) return;
+  efektlerYukleniyor = true;
+  for (const [tur, ad] of Object.entries(EFEKT_DOSYA) as [EfektTuru, string][]) {
+    fetch(`${import.meta.env.BASE_URL}ses/efekt/${ad}.m4a`)
+      .then((y) => (y.ok ? y.arrayBuffer() : Promise.reject(new Error(String(y.status)))))
+      .then((veri) => b.decodeAudioData(veri))
+      .then((t) => void tamponlar.set(tur, t))
+      .catch(() => {});
+  }
+}
+
+export function efekt(tur: EfektTuru) {
+  const b = baglamAl();
+  if (!b) return;
+  efektleriYukle(b);
+  const tampon = tamponlar.get(tur);
+  if (tampon) {
+    const kaynak = b.createBufferSource();
+    const kazanc = b.createGain();
+    kaynak.buffer = tampon;
+    kazanc.gain.value = EFEKT_SES[tur];
+    kaynak.connect(kazanc).connect(b.destination);
+    kaynak.start();
+    return;
+  }
+  sentezEfekt(tur === 'al' || tur === 'birak' ? 'tik' : tur);
+}
+
+function sentezEfekt(tur: 'dogru' | 'tamam' | 'tik') {
   const b = baglamAl();
   if (!b) return;
   const notalar = tur === 'tamam' ? [523.25, 659.25, 783.99, 1046.5] : tur === 'dogru' ? [659.25, 880] : [740];

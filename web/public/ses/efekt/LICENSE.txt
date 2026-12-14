@@ -1,0 +1,10 @@
+Efekt sesleri: Kenney "Interface Sounds" 1.0 (www.kenney.nl)
+https://kenney.nl/assets/interface-sounds
+Lisans: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+
+Kullanılan dosyalar (OGG -> AAC/M4A, 64 kbit/s):
+  al.m4a    <- pluck_002.ogg
+  birak.m4a <- drop_002.ogg
+  dogru.m4a <- confirmation_001.ogg
+  tamam.m4a <- confirmation_002.ogg
+  tik.m4a   <- tick_002.ogg
