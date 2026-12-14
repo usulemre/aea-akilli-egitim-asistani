@@ -10,8 +10,11 @@ import { NesneCarpistirici, nesneYuksekligi } from './modeller';
 import { GorunurModel, KapGorunumu } from './KatalogModeli';
 import { ElSurucu } from './ElSurucu';
 import { DelikModeli, RAF_Y, RafModeli, TabanModeli, EslesmeModeli } from './Kaplar';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ahsapDokusu } from './ahsap';
+import { Efektler } from './Efektler';
+import { Konfeti } from './Konfeti';
 import { Sinif } from './Sinif';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
 import { Rehber, useRehberAcik } from './Rehber';
@@ -68,6 +71,8 @@ export function Sahne({
       <KameraAyari />
       <Sarici>
       {vr && vrPanel}
+      <Konfeti oyun={oyun} />
+      {!vr && <Efektler />}
       {rehberAcik && (
         <Suspense fallback={null}>
           <Rehber oyun={oyun} {...(vr ? REHBER_VR : REHBER_EKRAN)} />
@@ -142,17 +147,30 @@ function FizikAdimi() {
 }
 
 /**
- * Gerçekçi malzemeler (deri, top, sepet, ahşap) için yumuşak oda yansıması. three.js'in kendi RoomEnvironment'ı:
- * indirme yok, bir kez hesaplanır.
+ * Gerçekçi malzemeler (öğretmen, top, sepet, ahşap) için ortam ışığı ve yansıma: gerçek bir okul salonunun HDRI'ı
+ * (Poly Haven "School Hall", Dimitrios Savva ve Jarod Guest, CC0; 1,7 MB, bir kez iner ve önbellekte kalır).
+ * İnene kadar three.js'in RoomEnvironment'ı kullanılır.
  */
 function OrtamIsigi() {
   const { gl, scene } = useThree();
   useEffect(() => {
+    // Hemen: kodla üretilen oda ortamı; HDRI inince onunla değişir (Poly Haven "School Hall", CC0, 1k).
     const uretici = new THREE.PMREMGenerator(gl);
-    const ortam = uretici.fromScene(new RoomEnvironment(), 0.04).texture;
+    let ortam = uretici.fromScene(new RoomEnvironment(), 0.04).texture;
+    let iptal = false;
     scene.environment = ortam;
     scene.environmentIntensity = 0.35;
+    new HDRLoader().load(`${import.meta.env.BASE_URL}oda/isik/school_hall_1k.hdr`, (hdr) => {
+      if (iptal) return hdr.dispose();
+      const yeni = uretici.fromEquirectangular(hdr).texture;
+      hdr.dispose();
+      ortam.dispose();
+      ortam = yeni;
+      scene.environment = yeni;
+      scene.environmentIntensity = 0.55;
+    });
     return () => {
+      iptal = true;
       scene.environment = null;
       ortam.dispose();
       uretici.dispose();

@@ -89,6 +89,18 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </a>
         . Değişiklikler: ön sıralar ve öğretmen masası çıkarıldı, dokular küçültüldü.
       </p>
+      <h2>Işık ve sesler</h2>
+      <p>
+        Sahnedeki ortam ışığı Poly Haven'ın{' '}
+        <a href="https://polyhaven.com/a/school_hall" target="_blank" rel="noreferrer noopener">
+          "School Hall"
+        </a>{' '}
+        HDRI'ıdır (Dimitrios Savva ve Jarod Guest, CC0). Nesneyi alma, bırakma ve doğru cevap sesleri Kenney'in{' '}
+        <a href="https://kenney.nl/assets/interface-sounds" target="_blank" rel="noreferrer noopener">
+          "Interface Sounds"
+        </a>{' '}
+        paketindendir (CC0); AAC biçimine çevrildi.
+      </p>
       <h2>Yazı tipi</h2>
       <p>
         VR ekranındaki yazılar Roboto yazı tipiyle çizilir: Copyright 2011 Google Inc., Apache License 2.0 (
