@@ -114,6 +114,8 @@ export function Beden() {
       /** Tutuş duruşunun ağırlığı (0 gerçek el, 1 tutuş) ve son tutuşun parmak dönüşleri (bırakınca geri geçiş için). */
       agirlik: { l: 0, r: 0 } as Record<Taraf, number>,
       tutus: { l: null, r: null } as Record<Taraf, THREE.Quaternion[] | null>,
+      /** Parmak başına serbest mi (nesneye değmeyen parmak gerçek parmağı izler). */
+      serbest: { l: [false, false, false, false, false], r: [false, false, false, false, false] } as Record<Taraf, boolean[]>,
     }),
     [],
   );
@@ -237,13 +239,19 @@ export function Beden() {
           if (tut && p && q) {
             const bicim = nesneBicimi(tut.tur);
             const n3 = { bicim, konum: new THREE.Vector3(p.x, p.y, p.z), donus: new THREE.Quaternion(q.x, q.y, q.z, q.w) };
-            parmaklariSar(k, t, m.temel, n3, avuclar[taraf], s, tutusDurusu(bicim));
+            durum.serbest[t] = parmaklariSar(k, t, m.temel, n3, avuclar[taraf], s, tutusDurusu(bicim), izlenen);
             durum.tutus[t] = kemikler.map((b) => b.quaternion.clone());
           }
           durum.agirlik[t] = THREE.MathUtils.clamp(durum.agirlik[t] + (tutuyor ? dt : -dt) / GECIS, 0, 1);
           const w = THREE.MathUtils.smoothstep(durum.agirlik[t], 0, 1);
           const hedef = durum.tutus[t];
-          kemikler.forEach((b, i) => b.quaternion.copy(izlenen[i]).slerp(hedef?.[i] ?? izlenen[i], hedef ? w : 0));
+          // Kilitli parmak tutuşa geçer; serbest/sınırlı parmak tutarken hesaplandığı gibi (gerçek parmak) kalır, bırakınca
+          // zaten gerçek parmaktadır.
+          kemikler.forEach((b, i) => {
+            const serbestParmak = durum.serbest[t][Math.floor(i / 3)];
+            if (serbestParmak && tutuyor) return;
+            b.quaternion.copy(izlenen[i]).slerp(hedef && !serbestParmak ? hedef[i] : izlenen[i], hedef ? w : 0);
+          });
         }
       }
     }

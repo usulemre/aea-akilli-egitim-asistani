@@ -66,6 +66,17 @@ export interface ParmakCozumu {
   donusler: THREE.Quaternion[];
   /** Kapanmış parmağın noktaları (boğumlar ve uç). */
   noktalar: THREE.Vector3[];
+  /** Parmak nesneye değdi mi (değmediyse duruş sınırında boşta kaldı). */
+  degdi: boolean;
+}
+
+/** Parmak (boğum noktaları) nesnenin içine giriyor mu (kalınlığıyla, pay oranında). */
+export function iceGiriyor(P: THREE.Vector3[], n: Nesne3, kalinlik: number): boolean {
+  const p = new THREE.Vector3();
+  for (let k = 0; k < P.length - 1; k++) {
+    for (const t of [0.2, 0.5, 0.8, 1]) if (dunyaUzakligi(n, p.lerpVectors(P[k], P[k + 1], t)) < kalinlik * 0.7) return true;
+  }
+  return false;
 }
 
 const ORNEK = [0, 0.34, 0.67, 1];
@@ -130,6 +141,7 @@ export function parmagiKapat(
   }
   const kalan = degen(P);
   for (let j = 0; j <= kalan; j++) kilit[j] = true;
+  let degdi = kalan >= 0;
   for (let s = 0; s < ADIM && kilit.some((x) => !x); s++) {
     const dene = acilar.map((a, j) => (kilit[j] ? a : Math.min(sinir[j], a + sinir[j] / ADIM)));
     const yeni = kur(dene).P;
@@ -138,6 +150,7 @@ export function parmagiKapat(
     if (deger >= 0) {
       // Bu adım değdirdi: geri al, değen en uçtaki kemiğe kadar kilitle, kalanlar kapanmaya devam etsin.
       for (let j = 0; j <= deger; j++) kilit[j] = true;
+      degdi = true;
       continue;
     }
     for (let j = 0; j < B; j++) {
@@ -147,7 +160,7 @@ export function parmagiKapat(
     P = yeni;
   }
   const son = kur(acilar);
-  return { donusler: son.donusler, noktalar: son.P };
+  return { donusler: son.donusler, noktalar: son.P, degdi };
 }
 
 /**

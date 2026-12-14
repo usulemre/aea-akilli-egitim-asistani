@@ -123,3 +123,15 @@ test('ele hizalama: muz avuçtan enine geçer, levha avuca yatar, dönüş geçe
   const hk = eleHizala(kure(0.3), nq, avucQ);
   yakin(Math.abs(hk.dot(nq)), 1, 1e-9);
 });
+
+test('değen parmak "değdi" der, erişemeyen demez; içe girme denetimi', async () => {
+  const { iceGiriyor } = await import('../.test/sahne/tutus.js');
+  const { parmak, n, eksen } = sahne();
+  assert.equal(parmagiKapat(parmak, eksen, [1.55, 1.75, 1.2], n, 0.008).degdi, true);
+  const uzak = { bicim: kure(0.04), konum: V(1, 0, 0), donus: new THREE.Quaternion() };
+  assert.equal(parmagiKapat(parmak, eksen, [1.55, 1.75, 1.2], uzak, 0.008).degdi, false);
+  // Topun içinden geçen düz parmak içe girer, uzaktaki girmez.
+  const icinden = [V(-0.06, -0.05, -0.01), V(-0.02, -0.05, -0.01), V(0.02, -0.05, -0.01), V(0.06, -0.05, -0.01)];
+  assert.equal(iceGiriyor(icinden, n, 0.008), true);
+  assert.equal(iceGiriyor(parmak, uzak, 0.008), false);
+});

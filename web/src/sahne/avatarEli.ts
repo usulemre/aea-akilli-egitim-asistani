@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buk, type Parmak } from './kavrama';
-import { parmagiKapat, type Nesne3, type TutusDurusu } from './tutus';
+import { iceGiriyor, parmagiKapat, type Nesne3, type TutusDurusu } from './tutus';
 import { KUMANDA_ELI, kumandaBilekOfseti } from './vrEller';
 
 /**
@@ -250,9 +250,14 @@ export function parmakKemikleri(k: Record<string, THREE.Bone>, t: Taraf): THREE.
 }
 
 /**
- * Tutulan nesneye sar (oyunlardaki tutuş duruşu + yüzeye oturtma): parmaklar düz duruştan başlar, duruşun
- * açılmasıyla yana yayılır, sonra boğum boğum duruşun açılarına kadar kapanır; nesneye daha önce değen kemikte
- * durur. Avucun normali bükülme yönünü verir; başparmak nesneye doğru kapanır. temel: bağlama dönüşleri.
+ * Tutulan nesneye sar (oyunlardaki tutuş duruşu + yüzeye oturtma, parmak başına serbestlik):
+ * - Parmak düz duruştan başlar, duruşun açılmasıyla yana yayılır, boğum boğum duruşun açılarına kadar kapanır;
+ *   nesneye daha önce değen kemikte durur. Avucun normali bükülme yönünü verir; başparmak nesneye doğru kapanır.
+ * - Nesneye değen parmak KİLİTLİ: tutuş duruşunda kalır, nesneyi sarar.
+ * - Değmeyen parmak SERBEST: gerçek parmağı (izlenen dönüşleri) izler; gerçek parmak nesnenin içine girecek
+ *   kadar kapanırsa SINIRLI: açık duruştan gerçek duruşa doğru, nesneye değmeden gidebildiği yere kadar gider.
+ * temel: bağlama dönüşleri, izlenen: kemiklerin gerçek elden gelen yerel dönüşleri (parmakKemikleri sırasıyla).
+ * Döndürdüğü: parmak başına serbest mi (parmakKemikleri sırasıyla, her parmak üç kemik).
  */
 export function parmaklariSar(
   k: Record<string, THREE.Bone>,
@@ -262,9 +267,11 @@ export function parmaklariSar(
   avuc: AvucCercevesi,
   s: number,
   durus: TutusDurusu,
-) {
+  izlenen: THREE.Quaternion[],
+): boolean[] {
+  const serbest: boolean[] = [];
   const yan = _dp(k, `index_01_${t}`, new THREE.Vector3()).sub(_dp(k, `pinky_01_${t}`, new THREE.Vector3())).normalize();
-  for (const ad of Object.keys(PARMAK_EKLEM)) {
+  Object.keys(PARMAK_EKLEM).forEach((ad, pi) => {
     const kemik = [1, 2, 3].map((i) => k[`${ad}_0${i}_${t}`]);
     for (const b of kemik) b.quaternion.copy(temel.get(b)!);
     kemik[0].updateWorldMatrix(false, true);
@@ -285,7 +292,30 @@ export function parmaklariSar(
     const eksen = basparmak
       ? null
       : new THREE.Vector3().crossVectors(noktalar[1].clone().sub(noktalar[0]), avuc.normal).normalize();
-    const c = parmagiKapat(noktalar, eksen, basparmak ? durus.basparmak : durus.parmak, n, PARMAK_KALINLIK * s);
+    const kalinlik = PARMAK_KALINLIK * s;
+    const c = parmagiKapat(noktalar, eksen, basparmak ? durus.basparmak : durus.parmak, n, kalinlik);
+    if (!c.degdi) {
+      // Serbest ya da sınırlı: gerçek parmak; nesneye girerse açık duruştan ona doğru, değmeden gidebildiği yere.
+      const gercek = izlenen.slice(pi * 3, pi * 3 + 3);
+      const kur = (oran: number) => {
+        kemik.forEach((b, j) => b.quaternion.copy(temel.get(b)!).slerp(gercek[j], oran));
+        kemik[0].updateWorldMatrix(false, true);
+        return nokta();
+      };
+      if (iceGiriyor(kur(1), n, kalinlik)) {
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 8; i++) {
+          const o = (lo + hi) / 2;
+          if (iceGiriyor(kur(o), n, kalinlik)) hi = o;
+          else lo = o;
+        }
+        kur(lo);
+      }
+      serbest.push(true);
+      return;
+    }
+    serbest.push(false);
     // Dünyada: kemik j'nin yeni dönüşü = (q_j · … · q_0) · eski dönüşü. Yerele ebeveynin yeni dönüşüyle çevrilir.
     const birikim = new THREE.Quaternion();
     let ebeveyn = kemik[0].parent!.getWorldQuaternion(new THREE.Quaternion());
@@ -297,5 +327,6 @@ export function parmaklariSar(
       ebeveyn = yeni;
     }
     kemik[0].updateWorldMatrix(false, true);
-  }
+  });
+  return serbest;
 }
