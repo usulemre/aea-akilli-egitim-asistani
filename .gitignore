@@ -35,6 +35,7 @@ models/
 # Sitenin kendi sabit modelleri (oda) depoda durur
 !web/public/oda/**
 !web/public/karakter/**
+!web/public/xr-kumanda/**
 
 # Yerel geliştirme verisi
 .veri/

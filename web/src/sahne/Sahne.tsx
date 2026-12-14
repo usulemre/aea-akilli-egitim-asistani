@@ -15,6 +15,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { ahsapDokusu } from './ahsap';
 import { Efektler } from './Efektler';
 import { Konfeti } from './Konfeti';
+import { titret } from './vrEller';
+import { VrDuyular, ElCarpistiricilari } from './VrDuyular';
 import { Sinif } from './Sinif';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, xrElNoktasi } from './vrDurum';
 import { Rehber, useRehberAcik } from './Rehber';
@@ -71,6 +73,7 @@ export function Sahne({
       <KameraAyari />
       <Sarici>
       {vr && vrPanel}
+      {vr && <VrDuyular oyun={oyun} />}
       <Konfeti oyun={oyun} />
       {!vr && <Efektler />}
       {rehberAcik && (
@@ -82,6 +85,7 @@ export function Sahne({
       <Physics key={oyunKimligi(oyun)} gravity={[0, -9.81, 0]}>
         <FizikAdimi />
         {el && <ElSurucu oyun={oyun} />}
+        {vr && <ElCarpistiricilari oyun={oyun} />}
         <HazirBildir hazir={hazir} />
         {!vr && (
           <Suspense fallback={null}>
@@ -312,9 +316,11 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
     const bitti = (o: XRInputSourceEvent) => {
       if (o.inputSource !== kaynak) return;
       xrBitir();
+      titret(kaynak, 0.2, 25);
       const yaricap = oyun.etkinlik.zorluk.miknatis ? MIKNATIS_YARICAP : NORMAL_YARICAP;
       oyun.birak(fizik.enYakinKap(nesne.id, yaricap));
     };
+    titret(kaynak, 0.35, 35);
     oturum?.addEventListener('selectend', bitti);
     oturum?.addEventListener('squeezeend', bitti);
     xrTut.current = {
@@ -361,7 +367,8 @@ function TutulabilirNesne({ nesne, oyun }: { nesne: Nesne; oyun: Oyun }) {
     }
     if (!xrElNoktasi(t.kaynak, kare, uzay, nokta)) return;
     if (koken) nokta.applyMatrix4(koken.matrixWorld);
-    fizik.tasi(nesne.id, nokta.x, nokta.z);
+    // Elde: nesne elin içinde, yüksekliğiyle birlikte (gerçek tutma hissi).
+    fizik.tasi(nesne.id, nokta.x, nokta.z, nokta.y);
   });
 
   const hareket = (e: ThreeEvent<PointerEvent>) => {

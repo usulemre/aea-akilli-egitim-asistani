@@ -4,7 +4,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import * as THREE from 'three';
 import { clone as iskeletliKopya } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { profilAl, profilDinle } from '../arayuz/profil';
+import * as fizik from '../oyun/fizik';
 import { useDurum, type Oyun } from '../oyun/oyun';
+import { konusmaKonumu } from '../ses/ses';
+import { vrEller } from './vrEller';
+import { VR_OLCEK } from './vrDurum';
 import { konusmaDinle, konusuyorMu } from '../ses/ses';
 
 /**
@@ -42,6 +46,9 @@ const _b = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _qp = new THREE.Quaternion();
 const _qw = new THREE.Quaternion();
+const _x = new THREE.Vector3(1, 0, 0);
+/** Parmak boğumlarının bükülme açısı (radyan): kök, orta, uç. */
+const PARMAK_BUK = [1.1, 1.4, 1.0];
 const _hedef = new THREE.Vector3();
 
 /** Kemiği, kendisinden ilk alt kemiğine giden yön dünya uzayında `hedef` olacak şekilde döndürür (alt zincir de döner). */
@@ -147,17 +154,25 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
   const konusuyor = useKonusuyor();
   const bitti = useDurum(oyun, (d) => d.bitti);
   const mesaj = useDurum(oyun, (d) => d.mesaj);
+  const ipucuNesne = useDurum(oyun, (d) => d.ipucuNesne);
+  const ipucuSayisi = useDurum(oyun, (d) => d.ipucuSayisi);
   const kok = useRef<THREE.Group>(null);
   const govde = useRef<THREE.Group>(null);
 
   // Anlık olaylar (saniye; useFrame saatine göre). Açılışta el sallar.
-  const olay = useRef({ salla: -10, sevin: -10, elSalla: 0.6, simdi: 0 });
+  const olay = useRef({ salla: -10, sevin: -10, elSalla: 0.6, simdi: 0, goster: -10, gosterId: null as string | null });
   useEffect(() => {
     if (bitti) olay.current.sevin = olay.current.simdi;
   }, [bitti]);
   useEffect(() => {
     if (mesaj?.tur === 'ara_dogru') olay.current.salla = olay.current.simdi;
   }, [mesaj]);
+  // İpucu: öğretmen hedef nesneyi parmağıyla gösterir (birkaç saniye; nesne tutulunca kol iner).
+  useEffect(() => {
+    olay.current.gosterId = ipucuNesne;
+    if (ipucuNesne) olay.current.goster = olay.current.simdi;
+  }, [ipucuNesne, ipucuSayisi]);
+  useEffect(() => () => konusmaKonumu(null), []);
   if (import.meta.env.DEV) (window as unknown as { __rehber: unknown }).__rehber = { olay, konusuyor, m };
 
   const g = useMemo(
@@ -176,9 +191,40 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       salla: 1,
       anlat: 0,
       sevin: 0,
+      goster: 0,
+      gosterYan: 'R' as 'L' | 'R',
+      nesne: new THREE.Vector3(),
+      nesneYerel: new THREE.Vector3(),
+      // Çocuğun el sallaması (VR): bileğin yatay yön değiştirme anları.
+      elYon: 0,
+      elX: 0,
+      donusler: [] as number[],
+      sonKarsilik: -10,
     }),
     [],
   );
+
+  /** VR: çocuk elini başının üstüne yakın kaldırıp sağa sola sallıyorsa öğretmen de el sallar. */
+  function cocukElSalliyorMu(t: number) {
+    for (const taraf of ['left', 'right'] as const) {
+      const e = vrEller[taraf];
+      if (!e.var || e.bilek.y < g.kamera.y - 0.18 * VR_OLCEK) continue;
+      const dx = e.bilek.x - g.elX;
+      g.elX = e.bilek.x;
+      if (Math.abs(dx) < 0.004 * VR_OLCEK) continue;
+      const yon = Math.sign(dx);
+      if (yon !== g.elYon) {
+        g.elYon = yon;
+        g.donusler.push(t);
+      }
+    }
+    while (g.donusler.length && t - g.donusler[0] > 1.6) g.donusler.shift();
+    if (g.donusler.length >= 3 && t - g.sonKarsilik > 4) {
+      g.sonKarsilik = t;
+      g.donusler.length = 0;
+      olay.current.elSalla = t;
+    }
+  }
 
   useFrame(({ camera, clock }, dt) => {
     const k = kok.current;
@@ -205,7 +251,19 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
     const elSalliyor = es >= 0 && es < 2.2;
     g.sevin = yumusat(g.sevin, sevinc ? 1 : 0, 8, dt);
     g.salla = yumusat(g.salla, elSalliyor && !sevinc ? 1 : 0, 7, dt);
-    g.anlat = yumusat(g.anlat, konusuyor && !elSalliyor && !sevinc ? 1 : 0, 4, dt);
+    // İpucu: nesneyi göster (3 sn).
+    const gs = t - o.goster;
+    const gosteriyor = !!o.gosterId && gs >= 0 && gs < 3 && !sevinc;
+    if (gosteriyor && o.gosterId) {
+      const p = fizik.konumAl(o.gosterId);
+      if (p) {
+        g.nesne.set(p.x, p.y, p.z);
+        k.parent?.localToWorld(g.nesne);
+      }
+    }
+    g.goster = yumusat(g.goster, gosteriyor ? 1 : 0, 5, dt);
+    cocukElSalliyorMu(t);
+    g.anlat = yumusat(g.anlat, konusuyor && !elSalliyor && !sevinc && !gosteriyor ? 1 : 0, 4, dt);
 
     // Sevinçte iki küçük zıplama; nefes ve hafif sallanma.
     govde.current.position.y = sevinc ? Math.abs(Math.sin((sv / 1.8) * Math.PI * 2)) * 0.06 : 0;
@@ -223,17 +281,49 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       if (yan === 'R') karis(KOL_YON.salla(x, t), g.salla);
       karis(KOL_YON.anlat(x, t + (yan === 'R' ? 1.3 : 0)), yan === 'L' ? g.anlat : g.anlat * 0.3);
       karis(KOL_YON.sevin(x, t), g.sevin);
+      if (g.goster > 0.01 && yan === g.gosterYan) {
+        // Omuzdan nesneye: üst kol ve ön kol aynı doğrultuda, ön kol biraz yukarı (işaret eden kol).
+        const omuz = b[yanli(KOL[0], yan)];
+        if (omuz) {
+          omuz.getWorldPosition(_a);
+          const yon = _b.copy(g.nesne).sub(_a).normalize().applyQuaternion(g.kokTers);
+          karis([yon.clone().setY(yon.y - 0.15), yon.clone().setY(yon.y + 0.08)], g.goster);
+        }
+      }
       KOL.forEach((ad, i) => {
         const kemik = b[yanli(ad, yan)];
         if (kemik) yonelt(kemik, g.hedef.copy(yonler[i < 2 ? 0 : 1]).applyQuaternion(g.kokQ));
       });
     }
 
+    // İşaret eden el: orta, yüzük ve serçe parmağı avuca bükülür, başparmak içe; işaret parmağı düz kalır.
+    if (g.goster > 0.01) {
+      const yan = g.gosterYan;
+      for (const parmak of ['f_middle', 'f_ring', 'f_pinky']) {
+        ['01', '02', '03'].forEach((no, i) => {
+          const pk = b[`DEF-${parmak}${no}${yan}`];
+          if (pk) pk.quaternion.multiply(g.ek.setFromAxisAngle(_x, PARMAK_BUK[i] * g.goster));
+        });
+      }
+      for (const no of ['02', '03']) {
+        const bp = b[`DEF-thumb${no}${yan}`];
+        if (bp) bp.quaternion.multiply(g.ek.setFromAxisAngle(_x, 0.5 * g.goster));
+      }
+    }
+
+    // Hangi kol gösterecek: nesne karakterin solundaysa sol kol.
+    if (gosteriyor && gs < 0.1) {
+      g.nesneYerel.copy(g.nesne);
+      m.kok.worldToLocal(g.nesneYerel);
+      g.gosterYan = g.nesneYerel.x > 0 ? 'L' : 'R';
+    }
+
     // Baş: çocuğa bakar, konuşurken hafifçe yana eğilir; ara doğruda iki kez "evet" der. Dönüş boyun ve başa paylaşılır.
     const bas = b['DEF-spine006'];
     if (bas) {
       bas.getWorldPosition(_a);
-      _b.copy(g.kamera).sub(_a).applyQuaternion(g.kokTers);
+      const nesneyeBak = gosteriyor && gs < 1.6;
+      _b.copy(nesneyeBak ? g.nesne : g.kamera).sub(_a).applyQuaternion(g.kokTers);
       g.bakYaw = yumusat(g.bakYaw, THREE.MathUtils.clamp(Math.atan2(_b.x, _b.z), -0.5, 0.5), 4, dt);
       g.bakPitch = yumusat(g.bakPitch, THREE.MathUtils.clamp(Math.atan2(_b.y, Math.hypot(_b.x, _b.z)), -0.3, 0.3), 4, dt);
       const s = t - o.salla;
@@ -245,6 +335,10 @@ export function Rehber({ oyun, yer, boy }: { oyun: Oyun; yer: [number, number, n
       g.yari.premultiply(g.kokQ).multiply(g.kokTers);
       if (b['DEF-spine005']) dunyadaDondur(b['DEF-spine005'], g.yari);
       dunyadaDondur(bas, g.yari);
+      // Ses ağızdan gelsin (VR'da uzamsal): başın biraz önü ve altı.
+      bas.updateWorldMatrix(true, false);
+      bas.getWorldPosition(_a);
+      konusmaKonumu([_a.x, _a.y - 0.05 * (boy / 1.65), _a.z]);
     }
 
     // Gözler kameraya döner (en çok 0,18 rad; daha fazlasında göz kapağının altı görünür).

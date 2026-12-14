@@ -72,6 +72,13 @@ VR destekleyen tarayıcıda (Quest Browser) etkinlik ekranında 🥽 düğmesi g
 - Sınıf (`sahne/Sinif.tsx`): ekranda ve VR'da aynı stilize sınıf, `public/oda/sinif/sinif.glb` (Mumladze28, "LowPoly Stylized Classroom", Sketchfab, CC-BY 4.0; atıf `LICENSE.txt`'de ve Emeği geçenler sayfasında). Ön sıralar ve öğretmen masası işleme sırasında çıkarıldı (etkinlik masası ve öğretmen orada); 2,4 MB, ~75 bin üçgen. Tahta karşıda, öğretmen önünde durur. Masanın ahşap dokusu `sahne/ahsap.ts` (kodla).
 - Işık ve görsel efektler: ortam ışığı `public/oda/isik/school_hall_1k.hdr` (Poly Haven, CC0, 1,7 MB; inene kadar three.js RoomEnvironment). Yalnız ekranda `sahne/Efektler.tsx` (@react-three/postprocessing): yumuşak ortam gölgesi (N8AO; dokunmatik ve ≤4 çekirdekli cihazlarda kapalı), hafif parıltı, vinyet, ACES ton eşleme, SMAA. VR'da kapalı (WebXR'de çalışmaz, Quest'te kare hızını düşürür).
 - Ödül ve sesler: etkinlik bitince `sahne/Konfeti.tsx` masanın iki köşesinden konfeti patlatır (ekranda ve VR'da; hareketi azaltma tercihinde kapalı). Alma, bırakma, ara doğru, bitiş ve seçme sesleri `public/ses/efekt/*.m4a` (Kenney "Interface Sounds", CC0, toplam 28 KB, önbelleğe alınır); yüklenmezse eski sentez sesleri çalar. Olumsuz/uyarı sesi bilinçli olarak yok.
+- VR'da "oradayım" hissi (`sahne/VrDuyular.tsx`, `sahne/vrEller.ts`):
+  - Gerçek eller: Immersive Web "generic-hand" modeli (MIT, ten rengine boyandı), `public/xr-kumanda/generic-hand`; parmaklar el takibine göre bükülür.
+  - Uzamsal ses (HRTF): öğretmenin kayıtlı sesi ağzından, alma/bırakma/doğru sesleri nesnenin yerinden gelir; baş dönünce ses de döner. Sistem sesiyle (speechSynthesis) okunan cümleler düz kalır. Başka kökenden gelen kayıtlar da düz çalar (CORS).
+  - Ortam: pencerenin dışından kısık kuş sesleri (`public/ses/ortam`, kamu malı) ve hafif oda uğultusu (kodla); öğretmen konuşurken kısılır. Pencerelerden gerçek bir bahçe görünür (`public/oda/manzara`, Poly Haven CC0, ekranda da).
+  - Dokunma: tutunca ve bırakınca kumanda kısa titrer, doğru yerleştirmede güçlü titrer. Avuçla masadaki nesneler itilebilir (avuçta görünmez kinematik küre; tutarken kapalı; bir karede 6 cm'den hızlı sıçramada itmez). Masadan düşen nesne yerine döner. Elle tutulan nesne elin yüksekliğini de izler.
+  - Canlı öğretmen: ipucunda hedef nesneye bakar ve en yakın koluyla parmağını uzatıp gösterir; çocuk elini başının üstünde sallarsa o da el sallar.
+  - Giriş: görüntü siyahtan yumuşakça açılır; kenarlar daha düşük çözünürlükte çizilir (foveation 0,5).
 - Önbellek: VR parçası ve yazı tipleri ön önbelleğe girmez (her cihaza inmesin); ilk VR açılışında iner ve çevrimdışı için saklanır.
 - Gerçek cihazda ölçülecekler (72 fps, el takibi kararlılığı) yol haritasında 🥽 ile işaretli.
 

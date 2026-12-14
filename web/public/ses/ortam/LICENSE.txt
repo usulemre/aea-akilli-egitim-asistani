@@ -1,0 +1,4 @@
+kuslar.m4a: "Birds singing in garden" — ezwa (pdsounds.org), Wikimedia Commons
+https://commons.wikimedia.org/wiki/File:Birds_singing_in_garden.ogg
+Lisans: Kamu malı (Public domain)
+Değişiklik: 46 sn'lik dikişsiz döngü (başı ve sonu 3 sn çapraz geçişle), 150 Hz altı süzüldü, -23 LUFS'a eşitlendi, AAC 56 kbit/s mono.

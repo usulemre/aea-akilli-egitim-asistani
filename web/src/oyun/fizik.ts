@@ -75,11 +75,15 @@ export function yigaKoy(id: string, x: number, z: number, y: number) {
   g.varincaBirak = false;
 }
 
-/** Tutulan nesnenin hedef konumunu günceller (imleç/parmak/el hareketi). */
-export function tasi(id: string, x: number, z: number) {
+/**
+ * Tutulan nesnenin hedef konumunu günceller (imleç/parmak/el hareketi). y yalnız VR'da elle tutarken verilir:
+ * nesne elin yüksekliğini de izler (masaya değmeyecek kadar yukarıda, en çok ~40 cm üstünde).
+ */
+export function tasi(id: string, x: number, z: number, y?: number) {
   const g = govdeler.get(id);
   if (!g || !g.hedef) return;
-  g.hedef = { x: sinirla(x, MASA_X), y: TUTMA_Y, z: sinirla(z, MASA_Z) };
+  const yy = y === undefined ? TUTMA_Y : Math.min(2.8, Math.max(0.35, y));
+  g.hedef = { x: sinirla(x, MASA_X), y: yy, z: sinirla(z, MASA_Z) };
 }
 
 /** Nesneyi bırakır. Kap verilirse önce kabın üstüne süzülür, sonra içine düşer. */
@@ -175,7 +179,8 @@ export function adim(dt: number) {
       if (g.varincaBirak && Math.hypot(g.hedef.x - p.x, g.hedef.y - p.y, g.hedef.z - p.z) < 0.05) {
         serbestBirak(g);
       }
-    } else if (p.y < -2) {
+    } else if (p.y < -2 || (p.y < -0.25 && (Math.abs(p.x) > MASA_X + 0.6 || Math.abs(p.z) > MASA_Z + 0.6))) {
+      // Masadan düştü (elle itilip yere ya da masanın dışına): başlangıç yerine döner.
       geriGonderGovde(g);
     }
   }
@@ -184,3 +189,5 @@ export function adim(dt: number) {
 function geriGonderGovde(g: Govde) {
   for (const [id, x] of govdeler) if (x === g) geriGonder(id);
 }
+
+if (import.meta.env.DEV) (globalThis as unknown as { __fizik: unknown }).__fizik = { konumAl };

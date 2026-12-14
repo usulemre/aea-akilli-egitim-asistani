@@ -17,7 +17,8 @@ import { renkOnemli, type Etkinlik } from '../etkinlik/sema';
 import { useDurum, type Oyun } from '../oyun/oyun';
 import { useFrame } from '@react-three/fiber';
 import { Matrix4, Vector3, type Group, type Object3D } from 'three';
-import { createXRStore, DefaultXRController, DefaultXRHand, useXR, useXRInputSourceStateContext, XR, XROrigin, XRSpace } from '@react-three/xr';
+import { createXRStore, DefaultXRController, DefaultXRHand, useXR, XR, XROrigin } from '@react-three/xr';
+import { VrElIzleyici } from './vrEller';
 import { MASA_YUKSEKLIGI, useVrAcik, VR_OLCEK, vrAyarla, xrElNoktasi } from './vrDurum';
 
 /** Sahne birimi / metre. */
@@ -48,36 +49,12 @@ const hazirlik: Promise<void> = import.meta.env.DEV
   : Promise.resolve();
 
 /**
- * El: kütüphanenin el modeli dış CDN'den (jsdelivr) indirilir; yayındaki CSP (connect-src 'self') bunu engeller
- * ve gizlilik ilkemize de aykırı. Bu yüzden el, eklem noktalarından kendimiz çizilir (ElIskeleti); tutma (grab),
- * dokunma (touch) ve ışın işaretçileri kütüphanenin. Kumanda modeli de aynı nedenle kapalı (ışın görünür).
+ * El: gerçek el modeli (Immersive Web "generic-hand", MIT; ten rengine boyandı), kendi sunucumuzdan
+ * (`public/xr-kumanda/generic-hand`): kütüphane varsayılanı dış CDN'dir, yayındaki CSP ve gizlilik ilkemiz izin vermez.
+ * Parmaklar gözlüğün el takibine göre bükülür. Tutma, dokunma ve ışın işaretçileri kütüphanenin.
  */
 function El() {
-  return (
-    <>
-      <DefaultXRHand model={false} teleportPointer={false} />
-      <ElIskeleti />
-    </>
-  );
-}
-
-const PARMAK_UCLARI = new Set(['thumb-tip', 'index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip']);
-
-function ElIskeleti() {
-  const durum = useXRInputSourceStateContext('hand');
-  const eklemler = [...durum.inputSource.hand.keys()];
-  return (
-    <>
-      {eklemler.map((e) => (
-        <XRSpace key={e} space={durum.inputSource.hand.get(e)!}>
-          <mesh>
-            <sphereGeometry args={[PARMAK_UCLARI.has(e) ? 0.009 : e === 'wrist' ? 0.018 : 0.007, 10, 8]} />
-            <meshStandardMaterial color={PARMAK_UCLARI.has(e) ? '#1a73e8' : '#f2c9a5'} roughness={0.6} />
-          </mesh>
-        </XRSpace>
-      ))}
-    </>
-  );
+  return <DefaultXRHand teleportPointer={false} />;
 }
 
 function Kumanda() {
@@ -95,6 +72,8 @@ const store = createXRStore({
   baseAssetPath: new URL(`${import.meta.env.BASE_URL}xr-kumanda/`, location.origin).href,
   defaultControllerProfileId: 'aea-kumanda',
   frameRate: 'high',
+  // Görüşün kenarlarını daha düşük çözünürlükte çizer (göz fark etmez): kazanılan GPU payı kare hızına gider.
+  foveation: 0.5,
 });
 
 store.subscribe((s, once) => {
@@ -125,6 +104,7 @@ export function VrSarici({ children }: { children: ReactNode }) {
   return (
     <XR store={store}>
       <OturmaNoktasi />
+      <VrElIzleyici />
       <VrSinif />
       {children}
     </XR>

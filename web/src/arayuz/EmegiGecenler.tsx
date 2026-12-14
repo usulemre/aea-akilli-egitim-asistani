@@ -101,6 +101,22 @@ export function EmegiGecenler({ geri }: { geri: () => void }) {
         </a>{' '}
         paketindendir (CC0); AAC biçimine çevrildi.
       </p>
+      <h2>VR</h2>
+      <p>
+        Pencerelerin dışındaki bahçe Poly Haven'ın{' '}
+        <a href="https://polyhaven.com/a/suburban_garden" target="_blank" rel="noreferrer noopener">
+          "Suburban Garden"
+        </a>{' '}
+        fotoğrafıdır (Dimitrios Savva ve Jarod Guest, CC0). VR'daki kuş sesleri ezwa'nın{' '}
+        <a href="https://commons.wikimedia.org/wiki/File:Birds_singing_in_garden.ogg" target="_blank" rel="noreferrer noopener">
+          "Birds singing in garden"
+        </a>{' '}
+        kaydıdır (Wikimedia Commons, kamu malı). VR'daki el modeli Immersive Web'in{' '}
+        <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noreferrer noopener">
+          WebXR Input Profiles
+        </a>{' '}
+        projesinden "generic-hand" modelidir (Copyright 2019 Amazon, MIT lisansı); ten rengine boyandı.
+      </p>
       <h2>Yazı tipi</h2>
       <p>
         VR ekranındaki yazılar Roboto yazı tipiyle çizilir: Copyright 2011 Google Inc., Apache License 2.0 (
